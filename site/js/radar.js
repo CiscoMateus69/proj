@@ -200,7 +200,7 @@
       igIcon(S.ctx, p, y, 30, P.footer);
       text(S, S.cfg.handle, p + 46, y, { size: 29, weight: 400, color: P.footer, family: 'Inter' });
     }
-    if (S.cfg.numbers) text(S, `${S.i + 1}/${S.n}`, S.W - p, y, { size: 29, weight: 400, color: P.footer, align: 'right', family: 'Inter' });
+    if (S.cfg.numbers && S.n > 1) text(S, `${S.i + 1}/${S.n}`, S.W - p, y, { size: 29, weight: 400, color: P.footer, align: 'right', family: 'Inter' });
   }
 
   /* ---------- elementos ---------- */

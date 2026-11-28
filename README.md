@@ -6,17 +6,12 @@ Plataforma web para transformar texto em **carrosséis para o Instagram**. Colas
 
 Abre o `site/index.html` no navegador (não precisa de instalar nada).
 
-### Publicar no Cloudflare Pages
+### Publicar no Cloudflare (Workers)
 
-O site é estático: tudo o que é publicado está na pasta `site/` (o resto do repositório — documentação, logótipos originais — não fica público).
+O projeto é um Cloudflare Worker (`wrangler.jsonc`): os ficheiros públicos estão em `site/` e o Worker trata das rotas `/api/*`. O resto do repositório (documentação, logótipos originais) não fica público.
 
-1. Cloudflare → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** e escolhe este repositório.
-2. Configuração da build:
-   - **Production branch:** o branch com o site
-   - **Framework preset:** None
-   - **Build command:** *(vazio)*
-   - **Build output directory:** `site`
-3. **Save and Deploy**. Cada push para esse branch publica uma nova versão.
+- Ligado ao Git, cada push para o branch de produção publica uma nova versão (comando de deploy: `npx wrangler deploy`).
+- Localmente: `npm install` e `npx wrangler dev` (põe a chave num ficheiro `.dev.vars` com `ANTHROPIC_API_KEY=...`).
 
 1. **Texto**: cola o conteúdo do carrossel.
 2. **Design**: escolhe o template, o formato, as cores e as fontes.
@@ -56,6 +51,19 @@ Fonte: Autor, Obra (ano)
 ### Alternância de cores
 
 Os slides alternam azul/dourado no padrão A D D A A D. Cada carrossel novo inverte as cores do anterior: o botão **Novo carrossel** faz isso automaticamente (ou usa “Inverter cores” no separador Design).
+
+## Criar com IA
+
+No separador **Criar**, o utilizador cola um texto ou escreve um pedido (ex.: "carrossel sobre a NATO") e a IA organiza tudo em slides, escolhe os layouts e escreve a legenda do Instagram. O pedido passa pelo Worker (`worker/index.js`), que chama a API do Claude com as regras da marca (`worker/prompt.js`).
+
+Configuração no Cloudflare (Worker → **Settings** → **Variables and Secrets**):
+
+| Nome | Tipo | Para quê |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | Secret (obrigatório) | Chave da API do Claude (console.anthropic.com) |
+| `CODIGO_ACESSO` | Secret (opcional) | Se definido, só quem souber o código usa a IA |
+
+Há um limite de 6 pedidos por minuto por pessoa (`wrangler.jsonc`). Sem chave configurada, o botão "Organizar sem IA" continua a funcionar.
 
 ## Templates
 
