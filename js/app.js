@@ -6,12 +6,8 @@
   const FORMATS = { '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
   // Só combinações da paleta oficial (o guia de marca pede para evitar cores néon/vibrantes)
   const PALETTES = [
-    { bg: '#07173A', fg: '#F7F3E8', accent: '#E0A82E' }, // Estilo A
-    { bg: '#EADFC8', fg: '#07173A', accent: '#1F4573' }, // Estilo B
-    { bg: '#F7F3E8', fg: '#07173A', accent: '#E0A82E' }, // marfim + dourado
-    { bg: '#F7F3E8', fg: '#07173A', accent: '#1F4573' }, // marfim + azul-aço
-    { bg: '#1F4573', fg: '#F7F3E8', accent: '#E0A82E' }, // azul-aço + dourado
-    { bg: '#07173A', fg: '#F7F3E8', accent: '#EADFC8' }, // azul-marinho + areia
+    { bg: '#07173A', fg: '#F7F3E8', accent: '#E0A82E' }, // azul-marinho + marfim + dourado (oficial)
+    { bg: '#F7F3E8', fg: '#07173A', accent: '#E0A82E' }, // marfim + azul-marinho + dourado
   ];
 
   const SAMPLE = `@capa
@@ -173,7 +169,7 @@ Fonte: autor, obra (ano)`;
 
   /* ---------- Texto -> slides ---------- */
   const LAYOUT_NAMES = { capa: 'capa', logo: 'logo', lista: 'lista', texto: 'texto', destaque: 'destaque', final: 'final', cta: 'final', cover: 'capa' };
-  const THEME_NAMES = { azul: 'azul', navy: 'azul', escuro: 'azul', dourado: 'dourado', ouro: 'dourado', gold: 'dourado', claro: 'dourado', areia: 'areia', aco: 'aco', 'aço': 'aco' };
+  const THEME_NAMES = { azul: 'azul', navy: 'azul', escuro: 'azul', dourado: 'dourado', ouro: 'dourado', gold: 'dourado', claro: 'dourado' };
 
   function parseSlides(raw) {
     const blocks = raw

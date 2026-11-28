@@ -16,8 +16,6 @@ Retirado da *Proposta de Identidade Visual* (novembro 2026). Serve de referênci
 | Dourado | `#E0A82E` | Acentos (10%) |
 | Marfim | `#F7F3E8` | Fundos e texto |
 | Ardósia | `#5B6575` | Texto secundário |
-| Areia | `#EADFC8` | Estilo B |
-| Azul-aço | `#1F4573` | Estilo B |
 
 Evitar rosa-choque, verde néon, laranja intenso e amarelo fluorescente.
 
@@ -29,19 +27,14 @@ Evitar rosa-choque, verde néon, laranja intenso e amarelo fluorescente.
 ## Logótipo
 - **Completo** (fundo escuro): capas, banner, apresentações.
 - **Símbolo:** avatar do Instagram, LinkedIn e destaques.
-- **Fundo claro:** versão azul-marinho e dourado (Estilo B).
+- **Fundo claro:** versão azul-marinho e dourado (usada nos slides dourados).
 - Zona livre à volta igual à altura da letra R. Nunca esticar, rodar ou aplicar sobre cores vibrantes.
 
-## Estilos de carrossel
-| | Estilo A · Escuro | Estilo B · Claro |
-|---|---|---|
-| Fundo | Azul-marinho e dourado | Areia e azul-aço |
-| Título | Duas linhas, itálico dourado | Palavra-chave em itálico |
-| Sensação | Autoridade e impacto | Calma e didática |
-| Melhor para | Análises e destaques | Explicações e conceitos |
-| Papel | Principal (cara da marca) | Complementar (educar) |
-
-Na plataforma: template **Radar · Estilo A** e **Radar · Estilo B**. Cada carrossel novo inverte as cores do anterior.
+## Estilo de carrossel
+Usa-se **apenas o estilo escuro e dourado** (decisão da equipa; o Estilo B da proposta foi descartado):
+fundos azul-marinho e dourado em degradé, título em duas linhas com itálico dourado, botões com seta,
+R gigante e radar no fundo. Cada carrossel novo inverte as cores do anterior.
+Sobre fundo dourado/claro usa-se o logótipo na versão azul-marinho.
 
 ## Estratégia de conteúdo (3 posts por semana)
 1. **Radar da Semana** — resumo do que importa nas relações internacionais.
