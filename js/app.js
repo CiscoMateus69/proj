@@ -103,6 +103,7 @@ Fonte: autor, obra (ano)`;
     name: 'Radar Diplomático',
     handle: '@radardiplomatico',
     invert: false,
+    varySeed: 0,
     avatar: null,
     logo: null,
     cover: true,
@@ -179,17 +180,19 @@ Fonte: autor, obra (ano)`;
       .filter((b) => b.trim());
     const explicit = /^#\s+/m.test(raw);
     return blocks.map((block) => {
-      const s = { layout: '', theme: '', label: '', tags: [], title: '', body: '', text: '', items: [], button: null, note: '' };
+      const s = { layout: '', theme: '', variant: '', label: '', tags: [], title: '', body: '', text: '', items: [], button: null, note: '' };
       const titles = [];
       const body = [];
       let lines = block.split('\n');
       for (const l of lines) {
         const t = l.trim();
         let m;
-        if ((m = t.match(/^@(\S+)(?:\s+(\S+))?/)) && !s.layout && !s.theme && !titles.length && !body.length) {
-          for (const w of [m[1], m[2]].filter(Boolean).map((x) => x.toLowerCase())) {
-            if (LAYOUT_NAMES[w]) s.layout = LAYOUT_NAMES[w];
+        if (t.startsWith('@') && !s.layout && !s.theme && !titles.length && !body.length) {
+          // @layout [cor] [organização]  ex.: "@lista dourado grelha" ou "@capa 2"
+          for (const w of t.slice(1).split(/\s+/).filter(Boolean).map((x) => x.toLowerCase())) {
+            if (!s.layout && LAYOUT_NAMES[w]) s.layout = LAYOUT_NAMES[w];
             else if (THEME_NAMES[w]) s.theme = THEME_NAMES[w];
+            else s.variant = w;
           }
         } else if (/^##\s+/.test(t) && !s.tags.length) {
           s.tags = t.replace(/^##\s+/, '').split('|').map((x) => x.trim()).filter(Boolean);
@@ -296,7 +299,7 @@ Fonte: autor, obra (ano)`;
         let kind = s.kind === 'cover' ? 'Capa' : s.kind === 'cta' ? 'Final' : 'Conteúdo';
         if (tpl.layoutOf) {
           const S = { slide: s, i, n: slides.length, cfg: state };
-          kind = `${tpl.layoutOf(S)} · ${tpl.themeOf(S)}`;
+          kind = `${tpl.layoutOf(S)} · ${tpl.variantOf ? tpl.variantOf(S) + ' · ' : ''}${tpl.themeOf(S)}`;
         }
         card.querySelector('.slide-meta span').innerHTML = `<b>${i + 1}</b> · ${kind}`;
         card.dataset.index = i;
@@ -384,6 +387,21 @@ Fonte: autor, obra (ano)`;
     }
   }
 
+  /** Sorteia uma organização nova, diferente da atual (se o template tiver variações). */
+  function newSeed() {
+    const tpl = TEMPLATES[state.template];
+    const slides = buildSlides();
+    const signature = (seed) =>
+      tpl.variantOf ? slides.map((s, i) => tpl.variantOf({ slide: s, i, n: slides.length, cfg: { ...state, varySeed: seed } })).join('|') : String(seed);
+    const current = signature(state.varySeed);
+    let n = state.varySeed;
+    for (let tries = 0; tries < 30; tries++) {
+      n = 1 + Math.floor(Math.random() * 99999);
+      if (n !== state.varySeed && signature(n) !== current) break;
+    }
+    return n;
+  }
+
   /* ---------- Controlos ---------- */
   function loadAvatar() {
     const prev = $('#avatar-preview');
@@ -431,6 +449,7 @@ Fonte: autor, obra (ano)`;
     $('#p-handle').value = state.handle;
     for (const [id, key] of Object.entries(checks)) $('#' + id).checked = !!state[key];
     $('#scheme').textContent = state.invert ? 'Começa em dourado' : 'Começa em azul';
+    $('#vary-state').textContent = state.varySeed ? `Organização variada (nº ${state.varySeed})` : 'Organização original';
     document.querySelectorAll('#formats button').forEach((b) => b.classList.toggle('active', b.dataset.format === state.format));
   }
 
@@ -500,9 +519,13 @@ Fonte: autor, obra (ano)`;
     });
 
     $('#btn-zip').addEventListener('click', downloadZip);
+    $('#btn-vary').addEventListener('click', () => { state.varySeed = newSeed(); syncControls(); scheduleRender(0); });
+    $('#btn-vary2').addEventListener('click', () => { state.varySeed = newSeed(); syncControls(); scheduleRender(0); });
+    $('#btn-original').addEventListener('click', () => { state.varySeed = 0; syncControls(); scheduleRender(0); });
     $('#btn-new').addEventListener('click', () => {
       if (state.text.trim() && !confirm('Começar um carrossel novo? O texto atual será substituído e as cores invertidas em relação ao anterior.')) return;
       state.invert = !state.invert;
+      state.varySeed = newSeed(); // cada carrossel novo traz uma organização diferente
       state.text = SKELETON;
       syncControls();
       scheduleRender(0);

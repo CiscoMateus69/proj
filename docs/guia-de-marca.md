@@ -49,3 +49,17 @@ Semana tipo: segunda carrossel · quarta Reel · sexta resumo ou entrevista.
 - Preparar 6 a 9 publicações antes de lançar.
 - Tema inicial sensível (Islão e Cristianismo): abrir com temas neutros e enquadrar com cuidado.
 - Definir a política editorial antes de aceitar apoios institucionais.
+
+## Organizações (variações do template)
+Para os carrosséis não ficarem todos iguais, cada layout tem várias organizações, sempre com a mesma paleta e elementos:
+
+| Layout | Organizações |
+|---|---|
+| capa | `classica` (emblema em baixo à direita) · `centrada` (emblema em cima, tudo ao centro) · `rodape` (título grande em baixo, emblema pequeno em cima) |
+| logo | `cartao-topo` · `cartao-base` |
+| lista | `pilulas` · `grelha` (cartões 2×2) · `cronologia` (linha com marcos) |
+| texto | `barras` · `numeros` (números grandes em itálico) · `caixa` (conteúdo dentro de um cartão) |
+| destaque | `cartao` · `citacao` (aspas gigantes) |
+| final | `centrado` · `lateral` (alinhado à esquerda, emblema em baixo) |
+
+Cada carrossel novo escolhe uma combinação diferente; também se pode fixar no texto, ex. `@lista grelha`.

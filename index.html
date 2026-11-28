@@ -15,6 +15,7 @@
     <div class="top-actions">
       <span id="scheme" class="count"></span>
       <span id="count" class="count"></span>
+      <button id="btn-vary" class="btn" title="Reorganiza os slides mantendo a paleta e o template">Outra organização</button>
       <button id="btn-new" class="btn">Novo carrossel</button>
       <button id="btn-zip" class="btn primary">Descarregar tudo (.zip)</button>
     </div>
@@ -36,6 +37,7 @@
           <ul>
             <li><code>---</code> numa linha sozinha separa os slides</li>
             <li><code>@capa</code> <code>@logo</code> <code>@lista</code> <code>@texto</code> <code>@destaque</code> <code>@final</code> escolhe o layout (opcional: <code>@lista azul</code> / <code>@lista dourado</code>)</li>
+            <li>Organização (opcional) depois do layout: capa <code>classica</code>/<code>centrada</code>/<code>rodape</code> · logo <code>cartao-topo</code>/<code>cartao-base</code> · lista <code>pilulas</code>/<code>grelha</code>/<code>cronologia</code> · texto <code>barras</code>/<code>numeros</code>/<code>caixa</code> · destaque <code>cartao</code>/<code>citacao</code> · final <code>centrado</code>/<code>lateral</code></li>
             <li><code># Título</code> — várias linhas <code>#</code> = quebras de linha</li>
             <li><code>**texto**</code> no título fica em <i>itálico</i> dourado; no texto fica a negrito</li>
             <li><code>## Tema | Explicado</code> etiquetas (a última fica preenchida)</li>
@@ -53,6 +55,14 @@
       <section class="tab" id="tab-design" hidden>
         <h3>Template</h3>
         <div id="templates" class="templates"></div>
+
+        <h3>Organização</h3>
+        <p class="note" id="vary-state" style="margin:0 0 10px"></p>
+        <div class="row">
+          <button id="btn-vary2" class="btn ghost small">Outra organização</button>
+          <button id="btn-original" class="btn ghost small">Voltar à original</button>
+        </div>
+        <p class="note">Cada carrossel novo escolhe uma organização diferente. Também podes escolher num slide: <code>@capa centrada</code>, <code>@lista grelha</code>, <code>@texto numeros</code>…</p>
 
         <h3>Formato</h3>
         <div class="seg" id="formats">

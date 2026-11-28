@@ -318,9 +318,9 @@
     };
   }
 
-  function note(S, P, str, mt) {
+  function note(S, P, str, mt, x, align) {
     if (!str) return null;
-    return { h: 30, mt: mt || 0, draw: (y) => text(S, str, S.W / 2, y + 15, { size: 22, weight: 400, color: withAlpha(P.title, 0.85), align: 'center', family: 'Inter' }) };
+    return { h: 30, mt: mt || 0, draw: (y) => text(S, str, x != null ? x : S.W / 2, y + 15, { size: 22, weight: 400, color: withAlpha(P.title, 0.85), align: align || 'center', family: 'Inter' }) };
   }
 
   function emblemEl(S, P, h, mt) {
@@ -498,6 +498,340 @@
     return (slide.items || []).map((i) => '• ' + i).join('\n');
   }
 
+
+  /* ---------- variações de organização ----------
+   * Cada layout tem várias organizações possíveis, todas com a mesma paleta e elementos.
+   * A primeira de cada lista é a original. */
+  const capaEmblemBox = (S, img) => {
+    const eh = Math.min(390, S.H * 0.29);
+    const ew = (img.width / img.height) * eh;
+    return { x: S.W - 42 - ew, y: S.H - 215 - eh, w: ew, h: eh };
+  };
+
+  const finalEmblemBox = (S, img) => {
+    const eh = Math.min(290, S.H * 0.215);
+    const ew = (img.width / img.height) * eh;
+    return { x: S.W - 60 - ew, y: S.H - 200 - eh, w: ew, h: eh };
+  };
+
+  const VARIANTS = {
+    capa: {
+      classica: {
+        draw: LAYOUTS.capa,
+        radar(S, P, img) {
+          const b = capaEmblemBox(S, img);
+          return [b.x + b.w / 2, b.y + b.h * 0.45, S.W * 0.78, -Math.PI * 0.32];
+        },
+      },
+      centrada: {
+        // emblema em cima ao centro, tudo centrado por baixo
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const img = emblemFor(S, P);
+          const eh = Math.min(300, H * 0.22);
+          if (img) drawImg(S.ctx, img, W / 2, 105, eh, 'center');
+          const top = img ? 105 + eh + 40 : 140;
+          const tg = pills(S, P, slide.tags, W / 2, 'center');
+          const btn = button(S, P, slide.button, W / 2, 'center', 48);
+          const bodyEl = textEl(S, [bodyBlock(S, P, slide.text, { size: 31, mt: 0 })], 140, W - 280, 'center', 260, 34);
+          const boxH = H - top - 190;
+          const ttl = textEl(S, [titleBlock(S, P, 84)], 90, W - 180, 'center', boxH - fixedH([tg, btn, bodyEl]) - 30, tg ? 34 : 0);
+          stack([tg, ttl, bodyEl, btn], { y: top, h: boxH }, 'center');
+        },
+        radar(S, P, img) {
+          const eh = Math.min(300, S.H * 0.22);
+          return [S.W / 2, 105 + eh * 0.45, S.W * 0.72, -Math.PI * 0.3];
+        },
+      },
+      rodape: {
+        // emblema pequeno em cima à direita, título grande assente em baixo
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const p = 86;
+          const img = emblemFor(S, P);
+          const eh = Math.min(250, H * 0.185);
+          if (img) drawImg(S.ctx, img, W - 70, 110, eh, 'right');
+          const top = 110 + (img ? eh : 0) + 40;
+          const tg = pills(S, P, slide.tags, p, 'left');
+          const btn = button(S, P, slide.button, p, 'left', 44);
+          const bodyEl = textEl(S, [bodyBlock(S, P, slide.text, { size: 31, mt: 0 })], p, W - 2 * p - 120, 'left', 240, 36);
+          const boxH = H - top - 190;
+          const ttl = textEl(S, [titleBlock(S, P, 96, { lh: 1.08 })], p, W - 2 * p, 'left', boxH - fixedH([tg, btn, bodyEl]) - 30, tg ? 40 : 0);
+          stack([tg, ttl, bodyEl, btn], { y: top, h: boxH }, 'bottom');
+        },
+        radar(S, P, img) {
+          const eh = Math.min(250, S.H * 0.185);
+          const ew = (img.width / img.height) * eh;
+          return [S.W - 70 - ew / 2, 110 + eh * 0.45, S.W * 0.62, -Math.PI * 0.62];
+        },
+      },
+    },
+
+    logo: {
+      'cartao-topo': { draw: LAYOUTS.logo },
+      'cartao-base': {
+        // texto em cima, cartão com o emblema em baixo
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const cx = 162;
+          const cw = W - 2 * cx;
+          const ch = Math.min(330, H * 0.25);
+          const cy = H - 190 - ch;
+          card(S, P, cx, cy, cw, ch, 34);
+          const em = emblemFor(S, palette(S, P.card.inner));
+          if (em) drawImg(S.ctx, em, W / 2, cy + ch * 0.14, ch * 0.72, 'center');
+          const btn = button(S, P, slide.button, W / 2, 'center', 50);
+          const boxY = 120;
+          const boxH = cy - 50 - boxY;
+          const txt = textEl(S, [titleBlock(S, P, 80), bodyBlock(S, P, slide.text || itemsAsText(slide), { mt: 28 })], 110, W - 220, 'center', boxH - fixedH([btn]));
+          stack([txt, btn], { y: boxY, h: boxH }, 'center');
+        },
+      },
+    },
+
+    lista: {
+      pilulas: { draw: LAYOUTS.lista },
+      grelha: {
+        // itens em grelha de 2 colunas (cartões)
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const items = slide.items || [];
+          if (items.length < 2 || items.length > 6) return LAYOUTS.lista(S, P);
+          const x = 90;
+          const gap = 24;
+          const cw = (W - 2 * x - gap) / 2;
+          const ctx = S.ctx;
+          const cells = items.map((it, k) => {
+            const m = it.match(/^(\d{1,3})[.)]?\s+(.*)$/);
+            const num = m ? m[1].padStart(2, '0') : String(k + 1).padStart(2, '0');
+            const l = E.layoutBlock(ctx, { text: m ? m[2] : it, family: S.f.body, weight: 400, size: 29, lh: 1.4, color: P.rowText, hlColor: P.rowText, hlWeight: 700 }, cw - 76, 1);
+            return { num, l };
+          });
+          const rowsH = [];
+          for (let r = 0; r < cells.length; r += 2) {
+            const h = Math.max(...cells.slice(r, r + 2).map((c) => c.l.height)) + 36 + 64 + 18 + 36;
+            rowsH.push(h);
+          }
+          const grid = {
+            h: rowsH.reduce((a, b) => a + b, 0) + gap * (rowsH.length - 1),
+            mt: 70,
+            draw(y) {
+              cells.forEach((c, k) => {
+                const r = Math.floor(k / 2);
+                const cy = y + rowsH.slice(0, r).reduce((a, b) => a + b + gap, 0);
+                // último item sozinho numa linha fica centrado
+                const alone = k === cells.length - 1 && cells.length % 2 === 1;
+                const cx = alone ? (W - cw) / 2 : x + (k % 2) * (cw + gap);
+                rr(ctx, cx, cy, cw, rowsH[r], 30);
+                ctx.fillStyle = P.rowFill;
+                ctx.fill();
+                text(S, c.num, cx + 38, cy + 36 + 32, { size: 64, weight: 700, italic: true, color: P.rowNum, family: S.f.title });
+                E.paintFit(S, { ls: [c.l], total: c.l.height, s: 1 }, { x: cx + 38, w: cw - 76 }, cy + 36 + 64 + 18, 'left');
+              });
+            },
+          };
+          const btn = button(S, P, slide.button, W / 2, 'center', 70);
+          const boxY = 110;
+          const boxH = H - boxY - 170;
+          const txt = textEl(S, [titleBlock(S, P, 80, { lh: 1.12 }), bodyBlock(S, P, slide.text, { mt: 26 })], 100, W - 200, 'center', boxH - fixedH([grid, btn]));
+          stack([txt, grid, btn], { y: boxY, h: boxH }, 'center');
+        },
+      },
+      cronologia: {
+        // linha vertical com marcos numerados
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const items = slide.items || [];
+          if (!items.length) return LAYOUTS.lista(S, P);
+          const p = 100;
+          const ctx = S.ctx;
+          const tx = p + 100;
+          const tw = W - tx - p;
+          const ls = items.map((it) => E.layoutBlock(ctx, { text: it.replace(/^(\d{1,3})[.)]?\s+/, ''), family: S.f.body, weight: 400, size: 31, lh: 1.45, color: P.body, hlColor: P.strong, hlWeight: 700 }, tw, 1));
+          const gap = 44;
+          const line = {
+            h: ls.reduce((a, l) => a + Math.max(56, l.height), 0) + gap * (ls.length - 1),
+            mt: 70,
+            draw(y) {
+              const x0 = p + 28;
+              const first = y + 28;
+              let yy = y;
+              const centers = ls.map((l) => {
+                const c = yy + 28;
+                yy += Math.max(56, l.height) + gap;
+                return c;
+              });
+              ctx.fillStyle = withAlpha(P.bar, 0.6);
+              ctx.fillRect(x0 - 1.5, first, 3, centers[centers.length - 1] - first);
+              ls.forEach((l, k) => {
+                ctx.beginPath();
+                ctx.arc(x0, centers[k], 28, 0, Math.PI * 2);
+                ctx.fillStyle = P.rowFill;
+                ctx.fill();
+                text(S, String(k + 1).padStart(2, '0'), x0, centers[k] + 1, { size: 22, weight: 700, color: P.rowNum, align: 'center', family: 'Inter' });
+                E.paintFit(S, { ls: [l], total: l.height, s: 1 }, { x: tx, w: tw }, centers[k] - Math.min(l.height, 56) / 2, 'left');
+              });
+            },
+          };
+          const btn = button(S, P, slide.button, p, 'left', 70);
+          const boxY = 120;
+          const boxH = H - boxY - 180;
+          const txt = textEl(S, [titleBlock(S, P, 84, { lh: 1.1 }), bodyBlock(S, P, slide.text, { mt: 26 })], p, W - 2 * p, 'left', boxH - fixedH([line, btn]));
+          stack([txt, line, btn], { y: boxY, h: boxH }, 'center');
+        },
+      },
+    },
+
+    texto: {
+      barras: { draw: LAYOUTS.texto },
+      numeros: {
+        // pontos com números grandes em itálico
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const items = slide.items || [];
+          if (!items.length) return LAYOUTS.texto(S, P);
+          const p = 108;
+          const ctx = S.ctx;
+          const t = pills(S, P, slide.tags, p, 'left');
+          if (t) t.draw(122);
+          const tx = p + 110;
+          const tw = W - tx - p;
+          const ls = items.map((it) => E.layoutBlock(ctx, { text: it, family: S.f.body, weight: 400, size: 30, lh: 1.45, color: P.body, hlColor: P.strong, hlWeight: 700 }, tw, 1));
+          const gap = 38;
+          const nums = {
+            h: ls.reduce((a, l) => a + Math.max(64, l.height), 0) + gap * (ls.length - 1),
+            mt: 60,
+            draw(y) {
+              ls.forEach((l, k) => {
+                text(S, String(k + 1).padStart(2, '0'), p, y + 30, { size: 66, weight: 700, italic: true, color: P.bar, family: S.f.title });
+                E.paintFit(S, { ls: [l], total: l.height, s: 1 }, { x: tx, w: tw }, y + 4, 'left');
+                y += Math.max(64, l.height) + gap;
+              });
+            },
+          };
+          const btn = button(S, P, slide.button, p, 'left', 60);
+          const boxY = 220;
+          const boxH = H - boxY - 190;
+          const txt = textEl(S, [titleBlock(S, P, 88, { lh: 1.1 }), bodyBlock(S, P, slide.text, { mt: 40 })], p, W - 2 * p, 'left', boxH - fixedH([nums, btn]));
+          stack([txt, nums, btn], { y: boxY, h: boxH }, 'center');
+        },
+      },
+      caixa: {
+        // título por cima e o conteúdo dentro de um cartão
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const p = 100;
+          const t = pills(S, P, slide.tags, p, 'left');
+          if (t) t.draw(122);
+          const inner = palette(S, P.card.inner);
+          const pad = 54;
+          const bx = p;
+          const bw = W - 2 * p;
+          const bars = barItems(S, inner, slide.items, bx + pad, bw - 2 * pad, 0, 520);
+          const bodyIn = textEl(S, [bodyBlock(S, inner, slide.text, { mt: 0 })], bx + pad, bw - 2 * pad, 'left', 400, 0);
+          const content = [bodyIn, bars && { ...bars, mt: bodyIn ? 34 : 0 }].filter(Boolean);
+          if (!content.length) return LAYOUTS.texto(S, P);
+          const boxEl = {
+            h: fixedH(content) + 2 * pad,
+            mt: 50,
+            draw(y) {
+              card(S, P, bx, y, bw, this.h, 36);
+              stack(content, { y: y + pad, h: this.h - 2 * pad }, 'top');
+            },
+          };
+          const btn = button(S, P, slide.button, W / 2, 'center', 56);
+          const boxY = 220;
+          const boxH = H - boxY - 190;
+          const txt = textEl(S, [titleBlock(S, P, 88, { lh: 1.1 })], p, W - 2 * p, 'left', boxH - fixedH([boxEl, btn]));
+          stack([txt, boxEl, btn], { y: boxY, h: boxH }, 'center');
+        },
+      },
+    },
+
+    destaque: {
+      cartao: { draw: LAYOUTS.destaque },
+      citacao: {
+        // aspas gigantes, título como citação e texto como assinatura
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const p = 100;
+          const quote = {
+            h: 150,
+            draw(y) {
+              text(S, '“', p - 10, y + 120, { size: 300, weight: 700, color: P.bar, family: S.f.title, baseline: 'alphabetic' });
+            },
+          };
+          const btn = button(S, P, slide.button, p, 'left', 64);
+          const boxY = 140;
+          const boxH = H - boxY - 200;
+          const ttl = textEl(S, [titleBlock(S, P, 78, { lh: 1.16 })], p, W - 2 * p, 'left', boxH - fixedH([quote, btn]) - 200, 10);
+          const sig = slide.text || itemsAsText(slide);
+          const sigEl = sig
+            ? (() => {
+                const e = textEl(S, [bodyBlock(S, P, sig, { mt: 0, size: 30 })], p + 60, W - 2 * p - 60, 'left', 220, 44);
+                if (!e) return null;
+                return { ...e, draw: (y) => { S.ctx.fillStyle = P.bar; S.ctx.fillRect(p, y + 22, 40, 3); e.draw(y); } };
+              })()
+            : null;
+          stack([quote, ttl, sigEl, btn], { y: boxY, h: boxH }, 'center');
+        },
+      },
+    },
+
+    final: {
+      centrado: { draw: LAYOUTS.final },
+      lateral: {
+        // tudo alinhado à esquerda, emblema em baixo à direita (espelha a capa)
+        draw(S, P) {
+          const { W, H, slide } = S;
+          const p = 86;
+          const img = emblemFor(S, P);
+          if (img) {
+            const b = finalEmblemBox(S, img);
+            drawImg(S.ctx, img, b.x + b.w, b.y, b.h, 'right');
+          }
+          const label = slide.tags && slide.tags.length ? slide.tags.join(' · ') : '';
+          const lab = label ? { h: 34, draw: (y) => text(S, label, p, y + 17, { size: 25, weight: 600, color: P.title, spacing: 6, upper: true, family: 'Inter' }) } : null;
+          const btn = button(S, P, slide.button, p, 'left', 56);
+          const nt = note(S, P, slide.note, 24, p, 'left');
+          const bodyEl = textEl(S, [bodyBlock(S, P, slide.text || itemsAsText(slide), { mt: 0 })], p, 560, 'left', 260, 34);
+          const boxY = 150;
+          const boxH = H - boxY - (img ? finalEmblemBox(S, img).h + 230 : 200);
+          const ttl = textEl(S, [titleBlock(S, P, 84)], p, W - 2 * p - 40, 'left', boxH - fixedH([lab, bodyEl, btn, nt]), lab ? 34 : 0);
+          stack([lab, ttl, bodyEl, btn, nt], { y: boxY, h: boxH }, 'center');
+        },
+        radar(S, P, img) {
+          const b = finalEmblemBox(S, img);
+          return [b.x + b.w / 2, b.y + b.h * 0.45, S.W * 0.7, -Math.PI * 0.32];
+        },
+      },
+    },
+  };
+
+  /** Escolhe a organização: a pedida no texto (@lista grelha / @lista 2), senão uma
+   *  variação por carrossel (igual para todos os slides do mesmo layout), senão a original. */
+  function variantOf(S, layout) {
+    const opts = VARIANTS[layout] || VARIANTS.texto;
+    const names = Object.keys(opts);
+    const want = (S.slide.variant || '').toLowerCase();
+    if (want) {
+      if (opts[want]) return want;
+      const n = parseInt(want, 10);
+      if (n >= 1 && n <= names.length) return names[n - 1];
+    }
+    const seed = S.cfg.varySeed | 0;
+    if (!seed) return names[0];
+    let h = (seed * 2654435761) >>> 0;
+    for (const ch of layout) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    // mistura final para espalhar bem os bits
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x45d9f3b) >>> 0;
+    h ^= h >>> 16;
+    h = Math.imul(h, 0x45d9f3b) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+    return names[h % names.length];
+  }
+
   function makeRadar(style, name, colors) {
     const themeOf = makeThemeOf(style);
     return {
@@ -506,24 +840,22 @@
       colors,
       fonts: { title: 'Playfair Display', body: 'Inter' },
       layouts: Object.keys(LAYOUTS),
+      variants: Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, Object.keys(v)])),
       themeOf,
       layoutOf,
+      variantOf: (S) => variantOf(S, layoutOf(S)),
       draw(S) {
         const P = palette(S, themeOf(S));
         background(S, P);
-        const layout = layoutOf(S);
-        const capaEm = emblemFor(S, P);
-        if (layout === 'capa' && capaEm) {
-          // na capa o radar nasce do emblema
-          const eh = Math.min(390, S.H * 0.29);
-          const ew = (capaEm.width / capaEm.height) * eh;
-          radarDecor(S, P, S.W - 42 - ew / 2, S.H - 215 - eh * 0.55, S.W * 0.78, -Math.PI * 0.32);
-        } else {
-          radarDecor(S, P, S.W * 0.86, S.H * 0.15, S.W * 0.46);
-        }
+        const layout = VARIANTS[layoutOf(S)] ? layoutOf(S) : 'texto';
+        const v = VARIANTS[layout][variantOf(S, layout)];
+        const em = emblemFor(S, P);
+        // o radar nasce do emblema quando o slide o mostra em destaque
+        if (v.radar && em) radarDecor(S, P, ...v.radar(S, P, em));
+        else radarDecor(S, P, S.W * 0.86, S.H * 0.15, S.W * 0.46);
         swoosh(S, P);
         brand(S, P);
-        (LAYOUTS[layout] || LAYOUTS.texto)(S, P);
+        v.draw(S, P);
         footer(S, P);
       },
     };
