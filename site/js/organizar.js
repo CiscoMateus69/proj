@@ -39,6 +39,11 @@
     return { title: '', rest: s };
   }
 
+  function plainSentence(t) {
+    const x = t.replace(/\*\*/g, '').replace(/…$/, '').trim();
+    return /[.!?…:]$/.test(x) ? x : x + '.';
+  }
+
   function shortTitle(s) {
     const w = s.replace(/[.!?…]+$/, '').split(/\s+/);
     return w.length <= 9 ? w.join(' ') : w.slice(0, 8).join(' ') + '…';
@@ -187,22 +192,27 @@
           let rest = g.slice();
           if (!title) {
             const st = splitTitle(rest[0]);
-            if (st.title && rest.length > 1) {
+            if (st.title) {
+              // frase longa com uma pausa natural: início vira título, o resto fica no texto
               title = st.title;
               rest.shift();
               if (st.rest) rest.unshift(st.rest);
-            } else if (st.title && rest.length === 1 && st.title.length <= 85) {
-              title = st.title;
-              rest = st.rest ? [st.rest] : [];
+            } else if (rest[0].length <= 140) {
+              // frase inteira como título (o template ajusta o tamanho)
+              title = rest.shift();
+            } else {
+              title = shortTitle(rest[0]);
             }
           }
           const quote = rest.length <= 1 && /[«“"]/.test(g.join(' '));
-          const shortSentences = rest.length >= 3 && rest.every((s) => s.length <= 120);
+          const shortSentences = rest.length >= 3 && rest.every((x) => x.length <= 120);
           content.push({
-            layout: quote || (!rest.length && title) ? 'destaque' : shortSentences ? 'texto' : 'texto',
-            title: title || shortTitle(rest[0] || ''),
-            body: shortSentences ? '' : title ? rest.join(' ') : rest.slice(title ? 0 : 0).join(' '),
+            layout: quote || (!rest.length && title) ? 'destaque' : 'texto',
+            title,
+            body: shortSentences ? '' : rest.join(' '),
             items: shortSentences ? rest : [],
+            // texto original deste slide, para juntar slides sem cortar nem repetir frases
+            src: (gi === 0 && b.heading ? plainSentence(b.heading) + ' ' : '') + g.join(' '),
           });
         });
       }
@@ -211,10 +221,7 @@
     }
     // se houver slides a mais (ou mais do que os pedidos), junta os pares vizinhos mais curtos
     const maxContent = Math.max(1, (target || MAX_SLIDES) - 2);
-    const plain = (t) => {
-      const x = t.replace(/\*\*/g, '').replace(/…$/, '').trim();
-      return /[.!?…]$/.test(x) ? x : x + '.';
-    };
+    const plain = plainSentence;
     const size = (c) => c.title.length + c.body.length + c.items.join('').length;
     while (content.length > maxContent) {
       let best = 0;
@@ -226,7 +233,10 @@
       if (a.layout === 'lista' && b.layout === 'lista') {
         a.items = a.items.concat(b.items).slice(0, 6);
       } else {
-        a.body = [a.body, a.items.join(' '), plain(b.title), b.body, b.items.join(' ')].filter(Boolean).join(' ').replace(/\*\*/g, '');
+        // junta pelo texto original: o título de a mantém-se, o resto de a e todo o b passam ao corpo
+        const aRest = a.src && a.src.startsWith(a.title.replace(/\*\*/g, '')) ? a.src.slice(a.title.replace(/\*\*/g, '').length).replace(/^[\s,;:—–-]+/, '').replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : [a.body, a.items.join(' ')].filter(Boolean).join(' ');
+        a.body = [aRest, b.src || [plain(b.title), b.body, b.items.join(' ')].filter(Boolean).join(' ')].filter(Boolean).join(' ').replace(/\*\*/g, '');
+        a.src = [a.src, b.src].filter(Boolean).join(' ');
         a.items = [];
         a.layout = 'texto';
       }
@@ -256,13 +266,140 @@
     return { slides: [capa, ...content, final], tag };
   }
 
+
+  /* ---------- Modo "texto já dividido em slides" (ex.: "SLIDE 2 — O QUE ESTÁ EM JOGO?") ---------- */
+  const MARKER = /^\s*(?:#+\s*)?(?:slide|diapositivo|p[aá]gina|card|tela|cart[aã]o)\s*(\d{1,2})\s*(?:[—–:\-.|)]\s*(.*))?$/i;
+  const GENERIC = /^(capa|introdu[cç][aã]o|conclus[aã]o|resumo|final|fecho|encerramento|intera[cç][aã]o|pergunta|cta|chamada (?:à|a) a[cç][aã]o|coment[aá]rios|para pensar)$/i;
+
+  /** "A ESTRATÉGIA DOS ESTADOS UNIDOS" -> "A estratégia dos Estados Unidos" (nomes próprios tal como no texto). */
+  function makeCaseFixer(fullText) {
+    const proper = new Map();
+    const acronyms = new Set();
+    for (const line of fullText.split('\n')) {
+      if (line === line.toUpperCase()) continue; // linhas em maiúsculas não contam
+      const words = line.split(/[^\p{L}\p{N}'-]+/u);
+      words.forEach((w, i) => {
+        if (!w) return;
+        if (w.length >= 2 && w === w.toUpperCase() && /\p{L}/u.test(w)) acronyms.add(w);
+        else if (i > 0 && /^\p{Lu}\p{Ll}/u.test(w)) proper.set(w.toLowerCase(), w);
+      });
+    }
+    return (t) => {
+      if (!t || t !== t.toUpperCase() || !/\p{Lu}{3}/u.test(t)) return t;
+      const out = t.toLowerCase().replace(/[\p{L}\p{N}'-]+/gu, (w) => {
+        const up = w.toUpperCase();
+        if (acronyms.has(up)) return up;
+        return proper.get(w) || w;
+      });
+      return out.replace(/^([^\p{L}]*)(\p{Ll})/u, (m, a, b) => a + b.toUpperCase());
+    };
+  }
+
+  function buildExplicit(texto) {
+    const lines = texto.replace(/\r/g, '').split('\n');
+    const sections = [];
+    for (const raw of lines) {
+      const m = raw.match(MARKER);
+      if (m) sections.push({ label: (m[2] || '').trim(), lines: [] });
+      else if (sections.length) sections[sections.length - 1].lines.push(raw);
+    }
+    if (sections.length < 2) return null;
+
+    const fix = makeCaseFixer(texto);
+    const tag = topicTag(texto);
+    const plural = /\b(vossa|vosso|vossas|vossos|deixem|vocês|partilhem|comentem|digam)\b/i.test(texto);
+    const B = plural
+      ? { swipe: 'Deslizem | e percebam como funciona', save: 'Guardem este post | para consultar mais tarde', share: 'Partilhem | com quem gosta de política', ask: 'E na vossa **opinião?**' }
+      : { swipe: 'Deslize | e perceba como funciona', save: 'Guarde este post | para consultar mais tarde', share: 'Partilhe | com quem gosta de política', ask: 'E na sua **opinião?**' };
+    let fonte = '';
+
+    const slides = sections.map((sec, i) => {
+      // parágrafos e itens de lista
+      const paras = [];
+      const items = [];
+      let cur = [];
+      const flush = () => { if (cur.length) paras.push(cur.join(' ')); cur = []; };
+      for (const l0 of sec.lines) {
+        const l = l0.trim();
+        if (!l) { flush(); continue; }
+        if (/^fontes?\s*:/i.test(l)) { fonte = l.replace(/^fontes?\s*:\s*/i, 'Fonte: '); continue; }
+        if (/^radar\s+diplom[aá]tico$/i.test(l)) { flush(); continue; } // o nome já está no cabeçalho
+        if (isItem(l)) { flush(); items.push(stripMd(stripItem(l)).replace(/[.;]$/, '')); continue; }
+        cur.push(stripMd(l));
+      }
+      flush();
+
+      const label = fix(stripMd(sec.label));
+      const generic = !label || GENERIC.test(label);
+      const last = i === sections.length - 1;
+      const isCover = i === 0 || /^capa$/i.test(label);
+      const question = paras.find((p) => /\?["»”]?$/.test(p) && p.length > 25);
+      const isFinal = !isCover && (/intera|pergunta|coment|cta|chamada|para pensar/i.test(label) || (last && question));
+
+      if (isCover) {
+        let title = '';
+        const rest = paras.slice();
+        if (rest.length && rest[0].length <= 90 && !/[.]$/.test(rest[0])) title = fix(rest.shift());
+        else if (!generic) title = label;
+        else title = fix(sentences(rest[0] || '')[0] || '');
+        if (rest.length && title === fix(rest[0])) rest.shift();
+        return { layout: 'capa', tags: [tag, 'Explicado'], title: highlight(title), body: rest.join('\n\n'), button: B.swipe };
+      }
+
+      if (isFinal) {
+        let q = question || '';
+        const others = paras.filter((p) => p !== q).map(fix);
+        const short = q && q.length <= 110;
+        // o título já pergunta "E na vossa opinião?": tira essa abertura da pergunta
+        if (!short) q = q.replace(/^(na (vossa|sua) opini[aã]o|e para (vocês|você)|e (vocês|você)),?\s*/i, '').replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+        return {
+          layout: 'final',
+          tags: ['Para pensar'],
+          title: short ? highlight(q) : B.ask,
+          body: [short ? '' : q, ...others].filter(Boolean).join('\n\n') || (plural ? 'Deixem a vossa opinião nos comentários.' : 'Deixe a sua perspetiva nos comentários.'),
+          button: B.share,
+        };
+      }
+
+      // título: a etiqueta do slide (se não for genérica) ou a primeira frase
+      let title = generic ? '' : label;
+      let body = paras.map(fix);
+      if (!title) {
+        const first = sentences(body[0] || '');
+        title = first.shift() || '';
+        body[0] = first.join(' ');
+        body = body.filter(Boolean);
+      }
+      if (items.length >= 2) {
+        return { layout: 'lista', title: highlight(title), body: body.join('\n\n'), items };
+      }
+      // conclusão: frase forte em destaque
+      if (/^conclus/i.test(sec.label)) return { layout: 'destaque', title: highlight(title), body: body.join('\n\n'), items: [] };
+      // três ou mais parágrafos curtos: pontos com barra; senão texto corrido
+      if (body.length >= 3 && body.every((p) => p.length <= 180)) return { layout: 'texto', title: highlight(title), body: '', items: body };
+      return { layout: 'texto', title: highlight(title), body: body.join('\n\n'), items };
+    });
+
+    // o slide final tem de existir; um slide curto logo a seguir à capa usa o emblema
+    if (slides.length > 1 && slides[1].layout === 'texto' && !slides[1].items.length && slides[1].body.length <= 260) slides[1].layout = 'logo';
+    // variedade: um slide de texto curto entre dois de texto passa a destaque
+    slides.forEach((c, i) => {
+      const prev = slides[i - 1];
+      if (i > 1 && c.layout === 'texto' && !c.items.length && c.body.length <= 200 && prev && prev.layout === 'texto') c.layout = 'destaque';
+    });
+    const mid = slides.filter((c) => !['capa', 'final'].includes(c.layout));
+    if (mid.length >= 2) mid[Math.floor(mid.length * 0.6)].button = B.save;
+    if (fonte) slides[slides.length - 1].note = fonte;
+    return { slides, tag, plural };
+  }
+
   function toSyntax(slides) {
     return slides
       .map((s) => {
         const L = [`@${s.layout}`];
         if (s.tags && s.tags.length) L.push(`## ${s.tags.join(' | ')}`);
         L.push(`# ${s.title}`);
-        if (s.body) L.push(s.body.replace(/^\s*([#@>]|-{3,})/, '​$1'));
+        if (s.body) for (const line of s.body.split('\n')) L.push(line.replace(/^\s*([#@>*•]|-|\d+[.)])/, '\u200B$1'));
         for (const it of s.items || []) L.push(`- ${it}`);
         if (s.button) L.push(`> ${s.button}`);
         if (s.note) L.push(s.note);
@@ -271,11 +408,11 @@
       .join('\n---\n');
   }
 
-  function legenda(texto, tag) {
+  function legenda(texto, tag, plural) {
     const firstPara = texto.replace(/\r/g, '').split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, ' ').replace(/^#+\s*/, '').trim()).find((p) => p.length > 40) || '';
     const resumo = sentences(firstPara).slice(0, 2).join(' ');
     const tags = ['#RadarDiplomático', '#RelaçõesInternacionais', '#' + tag.replace(/\s+/g, ''), '#Atualidade'];
-    return [resumo, 'Deslize para ver o essencial e deixe a sua perspetiva nos comentários.', [...new Set(tags)].join(' ')].filter(Boolean).join('\n\n');
+    return [resumo, plural ? 'Deslizem para ver o essencial e deixem a vossa opinião nos comentários.' : 'Deslize para ver o essencial e deixe a sua perspetiva nos comentários.', [...new Set(tags)].join(' ')].filter(Boolean).join('\n\n');
   }
 
   /** API pública: texto colado → { text, legenda, aviso } */
@@ -284,6 +421,9 @@
     if (!texto) return { erro: 'Cole um texto primeiro.' };
     // já vem na sintaxe dos slides? usa tal como está
     if (/^@(capa|logo|lista|texto|destaque|final)\b/m.test(texto)) return { text: texto, legenda: '' };
+    // texto já dividido em slides ("SLIDE 1 — ...")? respeita essa divisão
+    const ex = buildExplicit(texto);
+    if (ex) return { text: toSyntax(ex.slides), legenda: legenda(texto.replace(new RegExp(MARKER.source, 'gim'), ''), ex.tag, ex.plural), slides: ex.slides.length };
     const palavras = texto.split(/\s+/).length;
     if (palavras < 12) {
       return { erro: 'O texto é muito curto. Cole o texto completo (um artigo, notas ou um rascunho com algumas frases) e a plataforma organiza-o em slides.' };
