@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Carrossel Studio — posts para Instagram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;700&family=Montserrat:wght@400;500;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Serif+Display:ital@0;1&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">◧</span> Carrossel Studio</div>
+    <div class="top-actions">
+      <span id="count" class="count"></span>
+      <button id="btn-zip" class="btn primary">Descarregar tudo (.zip)</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <nav class="tabs">
+        <button data-tab="texto" class="active">Texto</button>
+        <button data-tab="design">Design</button>
+        <button data-tab="perfil">Perfil</button>
+      </nav>
+
+      <section class="tab" id="tab-texto">
+        <label class="lbl" for="text">Cola aqui o texto do carrossel</label>
+        <textarea id="text" spellcheck="false"></textarea>
+        <details class="help" open>
+          <summary>Como escrever</summary>
+          <ul>
+            <li><code>---</code> numa linha sozinha separa os slides</li>
+            <li><code># Título</code> define o título do slide</li>
+            <li><code>## Etiqueta</code> texto pequeno por cima do título</li>
+            <li><code>**palavra**</code> destaca com a cor de destaque</li>
+            <li><code>- item</code> cria uma lista com marcadores</li>
+            <li>Sem <code>#</code> em lado nenhum? A 1.ª linha de cada slide vira título.</li>
+          </ul>
+        </details>
+        <div class="row">
+          <button id="btn-sample" class="btn ghost">Repor exemplo</button>
+          <button id="btn-clear" class="btn ghost">Limpar</button>
+        </div>
+      </section>
+
+      <section class="tab" id="tab-design" hidden>
+        <h3>Template</h3>
+        <div id="templates" class="templates"></div>
+
+        <h3>Formato</h3>
+        <div class="seg" id="formats">
+          <button data-format="4:5">4:5 <small>1080×1350</small></button>
+          <button data-format="1:1">1:1 <small>1080×1080</small></button>
+          <button data-format="9:16">9:16 <small>Stories</small></button>
+        </div>
+
+        <h3>Cores</h3>
+        <div class="colors">
+          <label>Fundo <input type="color" id="c-bg" /></label>
+          <label>Texto <input type="color" id="c-fg" /></label>
+          <label>Destaque <input type="color" id="c-accent" /></label>
+        </div>
+        <div id="palettes" class="palettes"></div>
+        <button id="btn-reset-colors" class="btn ghost small">Repor cores do template</button>
+
+        <h3>Tipografia</h3>
+        <div class="fonts">
+          <label>Títulos <select id="f-title"></select></label>
+          <label>Texto <select id="f-body"></select></label>
+        </div>
+
+        <h3>Opções</h3>
+        <div class="checks">
+          <label><input type="checkbox" id="o-cover" /> 1.º slide é capa</label>
+          <label><input type="checkbox" id="o-cta" /> Último slide é chamada à ação</label>
+          <label><input type="checkbox" id="o-numbers" /> Numeração dos slides</label>
+          <label><input type="checkbox" id="o-swipe" /> Indicação “Arrasta →”</label>
+          <label><input type="checkbox" id="o-profile" /> Mostrar perfil (@)</label>
+        </div>
+      </section>
+
+      <section class="tab" id="tab-perfil" hidden>
+        <label class="lbl">Nome <input type="text" id="p-name" /></label>
+        <label class="lbl">@ do Instagram <input type="text" id="p-handle" /></label>
+        <label class="lbl">Foto de perfil / logótipo</label>
+        <div class="avatar-row">
+          <div id="avatar-preview" class="avatar-preview"></div>
+          <div>
+            <input type="file" id="p-avatar" accept="image/*" />
+            <button id="btn-avatar-clear" class="btn ghost small">Remover foto</button>
+          </div>
+        </div>
+        <p class="note">Tudo fica guardado automaticamente neste navegador.</p>
+      </section>
+    </aside>
+
+    <section class="stage">
+      <div id="strip" class="strip"></div>
+      <p class="hint">Clica em “PNG” para descarregar um slide, ou usa “Descarregar tudo”. As imagens saem em resolução máxima do Instagram.</p>
+    </section>
+  </main>
+
+  <script src="js/zip.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

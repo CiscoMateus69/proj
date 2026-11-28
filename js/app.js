@@ -1,0 +1,377 @@
+/* Lógica da aplicação: estado, interpretação do texto, pré-visualização e exportação. */
+(function () {
+  const TEMPLATES = window.TEMPLATES;
+  const STORAGE_KEY = 'carrossel-studio-v1';
+  const FONTS = ['Inter', 'Space Grotesk', 'Montserrat', 'Poppins', 'Bebas Neue', 'Playfair Display', 'DM Serif Display', 'Lora'];
+  const FORMATS = { '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
+  const PALETTES = [
+    { bg: '#F7F5F0', fg: '#141414', accent: '#E4572E' },
+    { bg: '#0B0B14', fg: '#FFFFFF', accent: '#8B5CFF' },
+    { bg: '#FFFFFF', fg: '#0F1419', accent: '#1D9BF0' },
+    { bg: '#F2ECE2', fg: '#1E1B18', accent: '#B4442E' },
+    { bg: '#0E2A23', fg: '#F3F0E6', accent: '#C9F24D' },
+    { bg: '#FFF1E6', fg: '#2B1B12', accent: '#FF7A00' },
+    { bg: '#FDEBF1', fg: '#3A0F21', accent: '#E0337A' },
+    { bg: '#101820', fg: '#FFFFFF', accent: '#FEE715' },
+  ];
+
+  const SAMPLE = `## Guia rápido
+# 5 erros que estão a **travar** o teu Instagram
+Arrasta para descobrires se estás a cometer algum 👉
+---
+# 1. Publicar sem estratégia
+Cada post deve ter um objetivo: **educar, entreter ou vender**. Se não sabes porque publicas, o teu público também não vai saber.
+---
+# 2. Ignorar os primeiros 3 segundos
+A capa do carrossel é o teu anúncio. Um título fraco = **ninguém arrasta**.
+---
+# 3. Texto a mais por slide
+- Uma ideia por slide
+- Frases curtas
+- Usa **destaques** com moderação
+---
+# 4. Não responder aos comentários
+O algoritmo valoriza conversas. Responde nas **primeiras horas** depois de publicar.
+---
+# 5. Esquecer a chamada à ação
+Diz claramente o que queres que a pessoa faça a seguir: **guardar, partilhar ou comentar**.
+---
+# Gostaste?
+Guarda este post para consultares mais tarde e **partilha** com quem precisa de ler isto.`;
+
+  const DEFAULTS = {
+    text: SAMPLE,
+    template: 'minimal',
+    format: '4:5',
+    colors: { ...TEMPLATES.minimal.colors },
+    fonts: { ...TEMPLATES.minimal.fonts },
+    name: 'O Teu Nome',
+    handle: '@teuperfil',
+    avatar: null,
+    cover: true,
+    cta: true,
+    numbers: true,
+    swipe: true,
+    showProfile: true,
+  };
+
+  let state = load();
+  let avatarImg = null;
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (s && TEMPLATES[s.template]) return { ...DEFAULTS, ...s, colors: { ...DEFAULTS.colors, ...s.colors }, fonts: { ...DEFAULTS.fonts, ...s.fonts } };
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULTS));
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // foto demasiado grande para o localStorage: guarda o resto
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, avatar: null }));
+      } catch (e2) {}
+    }
+  }
+
+  /* ---------- Texto -> slides ---------- */
+  function parseSlides(raw) {
+    const blocks = raw
+      .replace(/\r/g, '')
+      .split(/\n[ \t]*-{3,}[ \t]*(?:\n|$)/)
+      .map((b) => b.replace(/^\n+|\s+$/g, ''))
+      .filter((b) => b.trim());
+    const explicit = /^#\s+/m.test(raw);
+    return blocks.map((block) => {
+      const lines = block.split('\n');
+      let title = '';
+      let label = '';
+      const body = [];
+      lines.forEach((l, idx) => {
+        if (/^##\s+/.test(l) && !label) label = l.replace(/^##\s+/, '').trim();
+        else if (/^#\s+/.test(l) && !title) title = l.replace(/^#\s+/, '').trim();
+        else if (!explicit && !title && idx === lines.findIndex((x) => x.trim() && !/^##\s+/.test(x))) title = l.trim();
+        else body.push(l);
+      });
+      return { label, title, body: body.join('\n').replace(/^\n+|\s+$/g, '') };
+    });
+  }
+
+  function buildSlides() {
+    const slides = parseSlides(state.text);
+    const n = slides.length;
+    slides.forEach((s, i) => {
+      s.kind = 'content';
+      if (state.cover && i === 0) s.kind = 'cover';
+      else if (state.cta && n > 2 && i === n - 1) s.kind = 'cta';
+    });
+    return slides;
+  }
+
+  /* ---------- Fontes ---------- */
+  const loadedFonts = new Set();
+  async function ensureFonts(families) {
+    if (!document.fonts) return;
+    const todo = [...new Set(families)].filter((f) => !loadedFonts.has(f));
+    if (!todo.length) return;
+    const loads = [];
+    for (const f of todo) for (const w of ['400', '700', '800', 'italic 400']) loads.push(document.fonts.load(`${w} 40px "${f}"`).catch(() => {}));
+    await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 3000))]);
+    todo.forEach((f) => loadedFonts.add(f));
+  }
+
+  /* ---------- Desenho ---------- */
+  function drawSlide(canvas, slides, i, opts = {}) {
+    const [W, H] = FORMATS[state.format];
+    const scale = opts.scale || 1;
+    canvas.width = Math.round(W * scale);
+    canvas.height = Math.round(H * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const tpl = TEMPLATES[opts.template || state.template];
+    const S = {
+      ctx, W, H, i, n: slides.length,
+      slide: slides[i], kind: slides[i].kind,
+      c: opts.colors || state.colors,
+      f: opts.fonts || state.fonts,
+      cfg: state,
+      avatar: avatarImg,
+    };
+    ctx.clearRect(0, 0, W, H);
+    tpl.draw(S);
+  }
+
+  const $ = (s) => document.querySelector(s);
+  const strip = $('#strip');
+
+  let renderTimer = null;
+  function scheduleRender(delay = 120) {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(render, delay);
+  }
+
+  async function render() {
+    save();
+    const families = [state.fonts.title, state.fonts.body, 'Inter'];
+    Object.values(TEMPLATES).forEach((t) => families.push(t.fonts.title, t.fonts.body));
+    await ensureFonts(families);
+
+    const slides = buildSlides();
+    $('#count').textContent = slides.length ? `${slides.length} slide${slides.length > 1 ? 's' : ''}` : '';
+    $('#btn-zip').disabled = !slides.length;
+
+    if (!slides.length) {
+      strip.innerHTML = '<p class="empty">Escreve ou cola texto no separador “Texto” para gerar o carrossel.</p>';
+    } else {
+      if (strip.querySelector('.empty')) strip.innerHTML = '';
+      while (strip.children.length > slides.length) strip.lastChild.remove();
+      while (strip.children.length < slides.length) strip.appendChild(makeCard());
+      slides.forEach((s, i) => {
+        const card = strip.children[i];
+        drawSlide(card.querySelector('canvas'), slides, i);
+        const kind = s.kind === 'cover' ? 'Capa' : s.kind === 'cta' ? 'Final' : 'Conteúdo';
+        card.querySelector('.slide-meta span').innerHTML = `<b>${i + 1}</b> · ${kind}`;
+        card.dataset.index = i;
+      });
+    }
+    renderTemplateThumbs(slides);
+  }
+
+  function makeCard() {
+    const div = document.createElement('div');
+    div.className = 'slide';
+    div.innerHTML = '<canvas></canvas><div class="slide-meta"><span></span><button class="btn small">PNG</button></div>';
+    div.querySelector('button').addEventListener('click', () => {
+      const i = +div.dataset.index;
+      div.querySelector('canvas').toBlob((b) => download(b, `slide-${String(i + 1).padStart(2, '0')}.png`), 'image/png');
+    });
+    return div;
+  }
+
+  function renderTemplateThumbs(slides) {
+    const wrap = $('#templates');
+    if (!wrap.children.length) {
+      for (const [key, t] of Object.entries(TEMPLATES)) {
+        const b = document.createElement('button');
+        b.className = 'tpl';
+        b.dataset.tpl = key;
+        b.innerHTML = `<canvas></canvas><span>${t.name}</span>`;
+        b.addEventListener('click', () => {
+          state.template = key;
+          state.colors = { ...t.colors };
+          state.fonts = { ...t.fonts };
+          syncControls();
+          scheduleRender(0);
+        });
+        wrap.appendChild(b);
+      }
+    }
+    const demo = slides.length ? slides : [{ title: 'Título', body: '', label: '', kind: 'cover' }];
+    for (const b of wrap.children) {
+      const key = b.dataset.tpl;
+      const t = TEMPLATES[key];
+      const active = key === state.template;
+      b.classList.toggle('active', active);
+      drawSlide(b.querySelector('canvas'), demo, 0, {
+        scale: 0.2,
+        template: key,
+        colors: active ? state.colors : t.colors,
+        fonts: active ? state.fonts : t.fonts,
+      });
+    }
+  }
+
+  /* ---------- Exportação ---------- */
+  function download(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  async function downloadZip() {
+    const btn = $('#btn-zip');
+    btn.disabled = true;
+    const old = btn.textContent;
+    btn.textContent = 'A preparar…';
+    try {
+      await render();
+      const files = [];
+      for (const card of strip.querySelectorAll('.slide')) {
+        const canvas = card.querySelector('canvas');
+        const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+        files.push({ name: `slide-${String(+card.dataset.index + 1).padStart(2, '0')}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+      }
+      const slug = (parseSlides(state.text)[0]?.title || 'carrossel')
+        .replace(/\*\*/g, '')
+        .normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'carrossel';
+      download(window.makeZip(files), `${slug}.zip`);
+    } finally {
+      btn.textContent = old;
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------- Controlos ---------- */
+  function loadAvatar() {
+    const prev = $('#avatar-preview');
+    if (!state.avatar) {
+      avatarImg = null;
+      prev.style.backgroundImage = '';
+      return Promise.resolve();
+    }
+    prev.style.backgroundImage = `url(${state.avatar})`;
+    return new Promise((res) => {
+      const img = new Image();
+      img.onload = () => { avatarImg = img; res(); };
+      img.onerror = () => { avatarImg = null; res(); };
+      img.src = state.avatar;
+    });
+  }
+
+  function resizeImage(file, max = 400) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => {
+        const r = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * r);
+        c.height = Math.round(img.height * r);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(img.src);
+        res(c.toDataURL('image/png'));
+      };
+      img.onerror = rej;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  const checks = { 'o-cover': 'cover', 'o-cta': 'cta', 'o-numbers': 'numbers', 'o-swipe': 'swipe', 'o-profile': 'showProfile' };
+
+  function syncControls() {
+    $('#text').value = state.text;
+    $('#c-bg').value = state.colors.bg;
+    $('#c-fg').value = state.colors.fg;
+    $('#c-accent').value = state.colors.accent;
+    $('#f-title').value = state.fonts.title;
+    $('#f-body').value = state.fonts.body;
+    $('#p-name').value = state.name;
+    $('#p-handle').value = state.handle;
+    for (const [id, key] of Object.entries(checks)) $('#' + id).checked = !!state[key];
+    document.querySelectorAll('#formats button').forEach((b) => b.classList.toggle('active', b.dataset.format === state.format));
+  }
+
+  function init() {
+    // tabs
+    document.querySelectorAll('.tabs button').forEach((b) =>
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
+        document.querySelectorAll('.tab').forEach((t) => (t.hidden = t.id !== 'tab-' + b.dataset.tab));
+      })
+    );
+
+    for (const sel of ['#f-title', '#f-body']) $(sel).innerHTML = FONTS.map((f) => `<option>${f}</option>`).join('');
+
+    $('#palettes').innerHTML = PALETTES.map((p, i) => `<button class="pal" data-i="${i}" title="Aplicar paleta"><i style="background:${p.bg}"></i><i style="background:${p.fg}"></i><i style="background:${p.accent}"></i></button>`).join('');
+    $('#palettes').addEventListener('click', (e) => {
+      const b = e.target.closest('.pal');
+      if (!b) return;
+      state.colors = { ...PALETTES[+b.dataset.i] };
+      syncControls();
+      scheduleRender(0);
+    });
+
+    $('#text').addEventListener('input', (e) => { state.text = e.target.value; scheduleRender(); });
+    $('#btn-sample').addEventListener('click', () => { state.text = SAMPLE; syncControls(); scheduleRender(0); });
+    $('#btn-clear').addEventListener('click', () => { state.text = ''; syncControls(); scheduleRender(0); $('#text').focus(); });
+
+    for (const k of ['bg', 'fg', 'accent']) $('#c-' + k).addEventListener('input', (e) => { state.colors[k] = e.target.value; scheduleRender(30); });
+    $('#btn-reset-colors').addEventListener('click', () => { state.colors = { ...TEMPLATES[state.template].colors }; syncControls(); scheduleRender(0); });
+
+    $('#f-title').addEventListener('change', (e) => { state.fonts.title = e.target.value; scheduleRender(0); });
+    $('#f-body').addEventListener('change', (e) => { state.fonts.body = e.target.value; scheduleRender(0); });
+
+    document.querySelectorAll('#formats button').forEach((b) =>
+      b.addEventListener('click', () => { state.format = b.dataset.format; syncControls(); scheduleRender(0); })
+    );
+    for (const [id, key] of Object.entries(checks)) $('#' + id).addEventListener('change', (e) => { state[key] = e.target.checked; scheduleRender(0); });
+
+    $('#p-name').addEventListener('input', (e) => { state.name = e.target.value; scheduleRender(); });
+    $('#p-handle').addEventListener('input', (e) => { state.handle = e.target.value; scheduleRender(); });
+    $('#p-avatar').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      state.avatar = await resizeImage(file);
+      await loadAvatar();
+      scheduleRender(0);
+    });
+    $('#btn-avatar-clear').addEventListener('click', async () => {
+      state.avatar = null;
+      $('#p-avatar').value = '';
+      await loadAvatar();
+      scheduleRender(0);
+    });
+
+    $('#btn-zip').addEventListener('click', downloadZip);
+
+    syncControls();
+    loadAvatar().then(() => render());
+  }
+
+  // API simples para automatizar (ex.: gerar a partir de outro script)
+  window.CarrosselStudio = {
+    setText(t) { state.text = t; syncControls(); return render(); },
+    setTemplate(k) { if (!TEMPLATES[k]) return; state.template = k; state.colors = { ...TEMPLATES[k].colors }; state.fonts = { ...TEMPLATES[k].fonts }; syncControls(); return render(); },
+    get state() { return state; },
+    parseSlides,
+  };
+
+  init();
+})();
