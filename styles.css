@@ -69,6 +69,7 @@ input[type=color] { width: 100%; height: 40px; border: 1px solid var(--line); bo
 .avatar-row { display: flex; gap: 14px; align-items: center; }
 .avatar-row > div:last-child { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .avatar-preview { width: 72px; height: 72px; border-radius: 50%; background: var(--bg) center/cover; border: 1px solid var(--line); flex-shrink: 0; }
+.logo-preview { width: 110px; height: 80px; border-radius: 10px; background: #020D2E center/contain no-repeat; border: 1px solid var(--line); flex-shrink: 0; }
 .note { font-size: 13px; color: var(--muted); margin-top: 18px; }
 
 .stage { overflow: auto; padding: 28px; display: flex; flex-direction: column; min-width: 0; }

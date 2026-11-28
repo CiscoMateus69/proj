@@ -1,6 +1,6 @@
 /* Motor de desenho: texto rico (**destaque**), quebra de linhas e ajuste automático. */
 (function () {
-  const SERIF = ['Playfair Display', 'DM Serif Display', 'Lora'];
+  const SERIF = ['Playfair Display', 'DM Serif Display', 'Lora', 'Cinzel'];
 
   function fontStack(f) {
     return `"${f}", ${SERIF.includes(f) ? 'Georgia, serif' : 'system-ui, -apple-system, "Segoe UI", sans-serif'}`;
@@ -16,6 +16,12 @@
   function withAlpha(hex, a) {
     const [r, g, b] = hexToRgb(hex);
     return `rgba(${r},${g},${b},${a})`;
+  }
+
+  function mix(a, b, t) {
+    const A = hexToRgb(a);
+    const B = hexToRgb(b);
+    return '#' + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, '0')).join('');
   }
 
   function luminance(hex) {
@@ -295,5 +301,5 @@
     return `${S.i + 1}/${S.n}`;
   }
 
-  window.Engine = { fontStack, withAlpha, contrast, luminance, initials, rr, drawBlocks, text, drawAvatar, drawProfile, drawSwipe, counter };
+  window.Engine = { fontStack, withAlpha, mix, contrast, luminance, initials, rr, drawBlocks, text, drawAvatar, drawProfile, drawSwipe, counter };
 })();

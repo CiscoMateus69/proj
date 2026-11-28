@@ -1,10 +1,11 @@
 /* Lógica da aplicação: estado, interpretação do texto, pré-visualização e exportação. */
 (function () {
   const TEMPLATES = window.TEMPLATES;
-  const STORAGE_KEY = 'carrossel-studio-v1';
-  const FONTS = ['Inter', 'Space Grotesk', 'Montserrat', 'Poppins', 'Bebas Neue', 'Playfair Display', 'DM Serif Display', 'Lora'];
+  const STORAGE_KEY = 'carrossel-studio-v2';
+  const FONTS = ['Inter', 'Cinzel', 'Space Grotesk', 'Montserrat', 'Poppins', 'Bebas Neue', 'Playfair Display', 'DM Serif Display', 'Lora'];
   const FORMATS = { '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
   const PALETTES = [
+    { bg: '#020D2E', fg: '#FCF7ED', accent: '#F0A912' },
     { bg: '#F7F5F0', fg: '#141414', accent: '#E4572E' },
     { bg: '#0B0B14', fg: '#FFFFFF', accent: '#8B5CFF' },
     { bg: '#FFFFFF', fg: '#0F1419', accent: '#1D9BF0' },
@@ -15,39 +16,41 @@
     { bg: '#101820', fg: '#FFFFFF', accent: '#FEE715' },
   ];
 
-  const SAMPLE = `## Guia rápido
-# 5 erros que estão a **travar** o teu Instagram
-Arrasta para descobrires se estás a cometer algum 👉
+  const SAMPLE = `## Diplomacia explicada
+# O que faz, afinal, um **embaixador**?
+Arrasta para perceberes o papel de quem representa um país no estrangeiro.
 ---
-# 1. Publicar sem estratégia
-Cada post deve ter um objetivo: **educar, entreter ou vender**. Se não sabes porque publicas, o teu público também não vai saber.
+## 01 · Representar
+# A voz do Estado lá fora
+O embaixador é o **representante oficial** do seu país junto de outro Estado ou de uma organização internacional.
 ---
-# 2. Ignorar os primeiros 3 segundos
-A capa do carrossel é o teu anúncio. Um título fraco = **ninguém arrasta**.
+## 02 · Negociar
+# Acordos e interesses
+Conduz negociações em áreas como **comércio, segurança e cooperação**, sempre em nome do governo que representa.
 ---
-# 3. Texto a mais por slide
-- Uma ideia por slide
-- Frases curtas
-- Usa **destaques** com moderação
+## 03 · Proteger
+# Apoio aos cidadãos
+- Acompanha a rede consular
+- Apoia nacionais em situações de crise
+- Defende os interesses da **comunidade** no país
 ---
-# 4. Não responder aos comentários
-O algoritmo valoriza conversas. Responde nas **primeiras horas** depois de publicar.
+## 04 · Informar
+# Os olhos e ouvidos do país
+Analisa a realidade política e económica local e envia **relatórios** que ajudam a decidir a política externa.
 ---
-# 5. Esquecer a chamada à ação
-Diz claramente o que queres que a pessoa faça a seguir: **guardar, partilhar ou comentar**.
----
-# Gostaste?
-Guarda este post para consultares mais tarde e **partilha** com quem precisa de ler isto.`;
+# Gostaste deste conteúdo?
+Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das relações internacionais.`;
 
   const DEFAULTS = {
     text: SAMPLE,
-    template: 'minimal',
+    template: 'radar',
     format: '4:5',
-    colors: { ...TEMPLATES.minimal.colors },
-    fonts: { ...TEMPLATES.minimal.fonts },
-    name: 'O Teu Nome',
-    handle: '@teuperfil',
+    colors: { ...TEMPLATES.radar.colors },
+    fonts: { ...TEMPLATES.radar.fonts },
+    name: 'Radar Diplomático',
+    handle: '@radardiplomatico',
     avatar: null,
+    logo: null,
     cover: true,
     cta: true,
     numbers: true,
@@ -57,6 +60,32 @@ Guarda este post para consultares mais tarde e **partilha** com quem precisa de 
 
   let state = load();
   let avatarImg = null;
+  let logoImg = null;
+  let emblemImg = null;
+  const brandImgs = { logo: null, emblem: null };
+
+  function loadImage(src) {
+    return new Promise((res) => {
+      if (!src) return res(null);
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => res(null);
+      img.src = src;
+    });
+  }
+
+  async function loadBrand() {
+    const A = window.BRAND_ASSETS || {};
+    [brandImgs.logo, brandImgs.emblem] = await Promise.all([loadImage(A.logo), loadImage(A.emblem)]);
+  }
+
+  async function loadLogo() {
+    const custom = await loadImage(state.logo);
+    logoImg = custom || brandImgs.logo;
+    emblemImg = custom || brandImgs.emblem;
+    const prev = document.querySelector('#logo-preview');
+    if (prev) prev.style.backgroundImage = logoImg ? `url(${logoImg.src})` : '';
+  }
 
   function load() {
     try {
@@ -139,6 +168,8 @@ Guarda este post para consultares mais tarde e **partilha** com quem precisa de 
       f: opts.fonts || state.fonts,
       cfg: state,
       avatar: avatarImg,
+      logo: logoImg,
+      emblem: emblemImg,
     };
     ctx.clearRect(0, 0, W, H);
     tpl.draw(S);
@@ -155,7 +186,7 @@ Guarda este post para consultares mais tarde e **partilha** com quem precisa de 
 
   async function render() {
     save();
-    const families = [state.fonts.title, state.fonts.body, 'Inter'];
+    const families = [state.fonts.title, state.fonts.body, 'Inter', 'Cinzel'];
     Object.values(TEMPLATES).forEach((t) => families.push(t.fonts.title, t.fonts.body));
     await ensureFonts(families);
 
@@ -359,10 +390,24 @@ Guarda este post para consultares mais tarde e **partilha** com quem precisa de 
       scheduleRender(0);
     });
 
+    $('#p-logo').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      state.logo = await resizeImage(file, 1200);
+      await loadLogo();
+      scheduleRender(0);
+    });
+    $('#btn-logo-clear').addEventListener('click', async () => {
+      state.logo = null;
+      $('#p-logo').value = '';
+      await loadLogo();
+      scheduleRender(0);
+    });
+
     $('#btn-zip').addEventListener('click', downloadZip);
 
     syncControls();
-    loadAvatar().then(() => render());
+    Promise.all([loadAvatar(), loadBrand().then(loadLogo)]).then(() => render());
   }
 
   // API simples para automatizar (ex.: gerar a partir de outro script)

@@ -6,7 +6,7 @@
   <title>Carrossel Studio — posts para Instagram</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;700&family=Montserrat:wght@400;500;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Serif+Display:ital@0;1&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Bebas+Neue&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;700&family=Montserrat:wght@400;500;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Serif+Display:ital@0;1&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Bebas+Neue&family=Cinzel:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -93,6 +93,15 @@
             <button id="btn-avatar-clear" class="btn ghost small">Remover foto</button>
           </div>
         </div>
+        <label class="lbl">Logótipo (usado no template Radar Diplomático)</label>
+        <div class="avatar-row">
+          <div id="logo-preview" class="logo-preview"></div>
+          <div>
+            <input type="file" id="p-logo" accept="image/png,image/*" />
+            <button id="btn-logo-clear" class="btn ghost small">Repor logótipo original</button>
+          </div>
+        </div>
+        <p class="note">Usa um PNG com fundo transparente para melhor resultado.</p>
         <p class="note">Tudo fica guardado automaticamente neste navegador.</p>
       </section>
     </aside>
@@ -103,6 +112,7 @@
     </section>
   </main>
 
+  <script src="js/brand-assets.js"></script>
   <script src="js/zip.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/templates.js"></script>

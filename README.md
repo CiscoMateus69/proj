@@ -30,7 +30,7 @@ Texto do slide com **palavras em destaque**.
 
 ## Templates
 
-Minimal · Bloco · Post de texto · Gradiente · Editorial · Dividido — todos editáveis em cores e tipografia.
+**Radar Diplomático** (identidade da marca, com logótipo embutido) · Minimal · Bloco · Post de texto · Gradiente · Editorial · Dividido — todos editáveis em cores e tipografia.
 
 Formatos: 4:5 (1080×1350, recomendado para o feed), 1:1 (1080×1080) e 9:16 (Stories).
 
