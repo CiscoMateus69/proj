@@ -38,10 +38,10 @@
       </nav>
 
       <section class="tab" id="tab-criar">
-        <label class="lbl" for="prompt">Cole o seu texto ou escreva o que quer</label>
-        <textarea id="prompt" class="prompt" placeholder="Ex.: Um carrossel sobre o papel da ONU nos conflitos atuais.
+        <label class="lbl" for="prompt">Cole aqui o seu texto</label>
+        <textarea id="prompt" class="prompt" placeholder="Cole um artigo, notas ou um rascunho. A plataforma lê o texto e organiza-o em slides: capa, conteúdo e slide final.
 
-Ou cole aqui um artigo, notas ou um rascunho — a IA organiza tudo em slides."></textarea>
+Dica: títulos em linhas próprias, listas com “-” e uma pergunta no fim ajudam a organizar melhor."></textarea>
         <div class="opts">
           <label>Formato
             <select id="g-tipo">
@@ -57,14 +57,12 @@ Ou cole aqui um artigo, notas ou um rascunho — a IA organiza tudo em slides.">
             </select>
           </label>
         </div>
-        <label class="lbl" id="codigo-wrap" hidden>Código de acesso <input type="text" id="g-codigo" autocomplete="off" /></label>
-        <button id="btn-gerar" class="btn primary big">Criar com IA</button>
+        <button id="btn-gerar" class="btn primary big">Criar carrossel</button>
         <p id="g-status" class="status" role="status"></p>
-        <button id="btn-local" class="btn ghost small">Organizar sem IA</button>
 
         <div id="legenda-box" class="legenda" hidden>
-          <h3>Legenda para o Instagram</h3>
-          <textarea id="legenda" readonly></textarea>
+          <h3>Sugestão de legenda</h3>
+          <textarea id="legenda"></textarea>
           <button id="btn-copiar" class="btn small">Copiar legenda</button>
         </div>
       </section>
@@ -174,6 +172,7 @@ Ou cole aqui um artigo, notas ou um rascunho — a IA organiza tudo em slides.">
   <script src="js/engine.js"></script>
   <script src="js/templates.js"></script>
   <script src="js/radar.js"></script>
+  <script src="js/organizar.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

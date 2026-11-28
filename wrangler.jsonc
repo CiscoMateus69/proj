@@ -1,18 +1,9 @@
 // Configuração do Cloudflare Worker "radardiplomatico".
-// - Os ficheiros da plataforma estão em ./site e são servidos tal como estão.
-// - O Worker (worker/index.js) só trata das rotas /api/*.
+// O site é 100% estático: publica a pasta ./site tal como está (sem servidor, sem custos de IA).
 {
   "name": "radardiplomatico",
-  "main": "worker/index.js",
   "compatibility_date": "2025-09-01",
-  "compatibility_flags": ["nodejs_compat"],
   "assets": {
-    "directory": "./site",
-    "binding": "ASSETS"
-  },
-  // limite de pedidos à IA por pessoa: 6 por minuto
-  "ratelimits": [
-    { "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 6, "period": 60 } }
-  ],
-  "observability": { "enabled": true }
+    "directory": "./site"
+  }
 }

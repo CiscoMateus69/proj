@@ -106,7 +106,6 @@ Fonte: autor, obra (ano)`;
     varySeed: 0,
     prompt: '',
     legenda: '',
-    codigo: '',
     avatar: null,
     logo: null,
     cover: true,
@@ -448,66 +447,7 @@ Fonte: autor, obra (ano)`;
   }
 
 
-  /* ---------- Criar: texto ou pedido -> carrossel ---------- */
-
-  /** Converte a resposta da IA (JSON) na sintaxe do editor. */
-  function toSyntax(r) {
-    const clean = (x) => String(x || '').replace(/\r/g, '').trim();
-    return r.slides
-      .map((sl) => {
-        const L = [`@${sl.layout || 'texto'}`];
-        const tags = (sl.etiquetas || []).map((t) => clean(t).replace(/\|/g, '/')).filter(Boolean);
-        if (tags.length) L.push(`## ${tags.join(' | ')}`);
-        for (const t of clean(sl.titulo).split('\n').filter((x) => x.trim())) L.push(`# ${t.trim()}`);
-        // linhas do texto não podem começar por símbolos da sintaxe
-        if (clean(sl.texto)) for (const t of clean(sl.texto).split('\n')) L.push(t.replace(/^\s*([#@>]|-{3,})/, '​$1'));
-        for (const it of sl.itens || []) if (clean(it)) L.push(`- ${clean(it).replace(/\n+/g, ' ')}`);
-        const b1 = clean(sl.botao_negrito).replace(/\|/g, '/');
-        const b2 = clean(sl.botao_resto).replace(/\|/g, '/');
-        if (b1 || b2) L.push(`> ${b1}${b2 ? ' | ' + b2 : ''}`);
-        const f = clean(sl.fonte);
-        if (f) L.push(/^fonte\s*:/i.test(f) ? f : `Fonte: ${f}`);
-        return L.filter((x, i) => x !== '' || i > 0).join('\n').replace(/\n{3,}/g, '\n\n');
-      })
-      .join('\n---\n');
-  }
-
-  /** Organização simples sem IA: parágrafos viram slides. */
-  function organizarLocal(texto, tipo) {
-    const paras = texto.replace(/\r/g, '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-    if (!paras.length) return '';
-    const sentences = (p) => p.match(/[^.!?…]+[.!?…]+["»”]?|[^.!?…]+$/g) || [p];
-    const hl = (t) => {
-      const w = t.trim().split(/\s+/);
-      if (w.length < 4) return t.trim();
-      const k = Math.max(2, Math.round(w.length / 3));
-      return `${w.slice(0, -k).join(' ')} **${w.slice(-k).join(' ')}**`;
-    };
-    const split = (p) => {
-      const lines = p.split('\n').map((l) => l.trim()).filter(Boolean);
-      const items = lines.filter((l) => /^([-*•]|\d+[.)])\s+/.test(l)).map((l) => l.replace(/^([-*•]|\d+[.)])\s+/, ''));
-      const rest = lines.filter((l) => !/^([-*•]|\d+[.)])\s+/.test(l)).join(' ');
-      const ss = sentences(rest).map((x) => x.trim()).filter(Boolean);
-      let title = ss[0] || items.shift() || '';
-      let body = ss.slice(1).join(' ');
-      if (title.length > 90) { body = title + (body ? ' ' + body : ''); title = title.split(/[,:;—-]/)[0].slice(0, 70); }
-      return { title: title.replace(/[.]+$/, ''), body: body.slice(0, 260), items: items.slice(0, 5) };
-    };
-    const one = tipo === 'post' || paras.length === 1;
-    const parts = one ? [paras.join('\n')] : paras.slice(0, 9);
-    const out = parts.map((p, i) => {
-      const { title, body, items } = split(p);
-      const last = !one && i === parts.length - 1 && parts.length > 2;
-      const layout = i === 0 ? 'capa' : last ? 'final' : items.length ? 'lista' : i === 1 ? 'logo' : 'texto';
-      const L = [`@${layout}`, `# ${hl(title)}`];
-      if (body) L.push(body);
-      for (const it of items) L.push(`- ${it}`);
-      if (i === 0) L.push(one ? '> Guarde este post | para consultar mais tarde' : '> Deslize | e perceba como funciona');
-      if (last) L.push('Deixe a sua perspetiva nos comentários.', '> Partilhe | com quem gosta de política');
-      return L.join('\n');
-    });
-    return out.join('\n---\n');
-  }
+  /* ---------- Criar: texto colado -> carrossel ---------- */
 
   function setStatus(msg, kind) {
     const el = $('#g-status');
@@ -537,50 +477,20 @@ Fonte: autor, obra (ano)`;
     $('#legenda').value = state.legenda || '';
   }
 
-  async function gerarIA() {
+  /** Organiza o texto colado em slides (no navegador, sem IA e sem custos). */
+  function criar() {
     const texto = $('#prompt').value.trim();
-    if (!texto) {
-      setStatus('Escreva ou cole um texto primeiro.', 'erro');
+    const tipo = $('#g-tipo').value;
+    const slides = parseInt($('#g-slides').value, 10) || null;
+    const r = window.Organizar.criar(texto, { tipo, slides });
+    if (r.erro) {
+      setStatus(r.erro, 'erro');
       $('#prompt').focus();
       return;
     }
-    const tipo = $('#g-tipo').value;
-    const slides = parseInt($('#g-slides').value, 10) || null;
-    const btn = $('#btn-gerar');
-    btn.disabled = true;
-    btn.classList.add('loading');
-    setStatus('A analisar o texto e a organizar os slides… pode demorar até um minuto.');
-    try {
-      const headers = { 'content-type': 'application/json' };
-      if (state.codigo) headers['x-codigo-acesso'] = state.codigo;
-      let res;
-      try {
-        res = await fetch('/api/gerar', { method: 'POST', headers, body: JSON.stringify({ texto, tipo, slides }) });
-      } catch (e) {
-        res = null;
-      }
-      const ct = res && res.headers.get('content-type') || '';
-      if (!res || !ct.includes('application/json')) {
-        // sem servidor (ex.: ficheiro aberto no computador): organiza sem IA
-        aplicarNovo(organizarLocal(texto, tipo), '');
-        setStatus('A IA só funciona no site publicado. Organizei o texto automaticamente, sem IA.', 'erro');
-        return;
-      }
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.codigo === 'codigo_acesso') {
-          $('#codigo-wrap').hidden = false;
-          $('#g-codigo').focus();
-        }
-        setStatus(data.erro || 'Não foi possível criar o carrossel.', 'erro');
-        return;
-      }
-      aplicarNovo(toSyntax(data), data.legenda);
-      setStatus(data.tipo === 'post' ? 'Post criado.' : `Carrossel criado com ${data.slides.length} slides.`, 'ok');
-    } finally {
-      btn.disabled = false;
-      btn.classList.remove('loading');
-    }
+    aplicarNovo(r.text, r.legenda);
+    const n = buildSlides().length;
+    setStatus(n === 1 ? 'Post criado.' : `Carrossel criado com ${n} slides. Pode afinar os textos no separador “Editar”.`, 'ok');
   }
 
   /* ---------- Controlos ---------- */
@@ -702,17 +612,9 @@ Fonte: autor, obra (ano)`;
     $('#btn-zip').addEventListener('click', downloadZip);
     $('#prompt').value = state.prompt || '';
     $('#prompt').addEventListener('input', (e) => { state.prompt = e.target.value; save(); });
-    $('#g-codigo').value = state.codigo || '';
-    $('#g-codigo').addEventListener('input', (e) => { state.codigo = e.target.value.trim(); save(); });
-    if (state.codigo) $('#codigo-wrap').hidden = false;
-    $('#btn-gerar').addEventListener('click', gerarIA);
-    $('#prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) gerarIA(); });
-    $('#btn-local').addEventListener('click', () => {
-      const texto = $('#prompt').value.trim();
-      if (!texto) { setStatus('Escreva ou cole um texto primeiro.', 'erro'); return; }
-      aplicarNovo(organizarLocal(texto, $('#g-tipo').value), '');
-      setStatus('Organizado automaticamente, sem IA.', 'ok');
-    });
+    $('#btn-gerar').addEventListener('click', criar);
+    $('#prompt').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) criar(); });
+    $('#legenda').addEventListener('input', (e) => { state.legenda = e.target.value; save(); });
     $('#btn-copiar').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(state.legenda || '');
@@ -737,7 +639,7 @@ Fonte: autor, obra (ano)`;
       save();
       document.querySelector('.tabs button[data-tab="criar"]').click();
       $('#prompt').focus();
-      toast('Pronto para um carrossel novo: cole o texto e carregue em “Criar com IA”.', {
+      toast('Pronto para um carrossel novo: cole o texto e carregue em “Criar carrossel”.', {
         label: 'Desfazer',
         run: () => { Object.assign(state, before); $('#prompt').value = state.prompt; showLegenda(); save(); },
       });
