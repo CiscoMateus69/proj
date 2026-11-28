@@ -4,7 +4,19 @@ Plataforma web para transformar texto em **carrosséis para o Instagram**. Colas
 
 ## Como usar
 
-Abre o `index.html` no navegador (não precisa de instalar nada). Para publicar online, qualquer alojamento estático serve (GitHub Pages, Netlify, Vercel).
+Abre o `site/index.html` no navegador (não precisa de instalar nada).
+
+### Publicar no Cloudflare Pages
+
+O site é estático: tudo o que é publicado está na pasta `site/` (o resto do repositório — documentação, logótipos originais — não fica público).
+
+1. Cloudflare → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** e escolhe este repositório.
+2. Configuração da build:
+   - **Production branch:** o branch com o site
+   - **Framework preset:** None
+   - **Build command:** *(vazio)*
+   - **Build output directory:** `site`
+3. **Save and Deploy**. Cada push para esse branch publica uma nova versão.
 
 1. **Texto**: cola o conteúdo do carrossel.
 2. **Design**: escolhe o template, o formato, as cores e as fontes.
@@ -53,8 +65,8 @@ Formatos: 4:5 (1080×1350, recomendado para o feed), 1:1 (1080×1080) e 9:16 (St
 
 ## Estrutura
 
-- `index.html`, `styles.css`: interface
-- `js/engine.js`: motor de texto (quebra de linhas, destaques, ajuste automático)
-- `js/templates.js`: os templates (para criar um novo, adiciona uma entrada em `TEMPLATES`)
-- `js/app.js`: estado, pré-visualização e exportação
-- `js/zip.js`: gerador de ZIP sem dependências
+- `site/index.html`, `site/styles.css`: interface (tudo o que é publicado está em `site/`)
+- `site/js/engine.js`: motor de texto (quebra de linhas, destaques, ajuste automático)
+- `site/js/templates.js`: os templates (para criar um novo, adiciona uma entrada em `TEMPLATES`)
+- `site/js/app.js`: estado, pré-visualização e exportação
+- `site/js/zip.js`: gerador de ZIP sem dependências
