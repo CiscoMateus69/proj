@@ -47,7 +47,7 @@ Os slides alternam azul/dourado no padrão A D D A A D. Cada carrossel novo inve
 
 ## Templates
 
-**Radar Diplomático** (template oficial da marca, 6 layouts, radar animado no fundo, logótipo embutido) · **Radar Clássico** · Minimal · Bloco · Post de texto · Gradiente · Editorial · Dividido — todos editáveis em cores e tipografia.
+**Radar · Estilo A** (escuro e dourado, principal) · **Radar · Estilo B** (claro, areia e azul-aço, para explicações) · **Radar Clássico** — ver `docs/guia-de-marca.md` · Minimal · Bloco · Post de texto · Gradiente · Editorial · Dividido — todos editáveis em cores e tipografia.
 
 Formatos: 4:5 (1080×1350, recomendado para o feed), 1:1 (1080×1080) e 9:16 (Stories).
 

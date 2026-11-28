@@ -284,7 +284,7 @@
     const ctx = S.ctx;
     const size = o.size || 28;
     const color = o.color || S.c.fg;
-    const label = o.label || 'Arrasta';
+    const label = o.label || 'Deslize';
     const arrowW = size * 1.3;
     ctx.save();
     ctx.font = `${o.weight || 600} ${size}px ${fontStack(o.family || S.f.body)}`;

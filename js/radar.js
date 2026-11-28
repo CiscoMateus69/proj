@@ -1,27 +1,40 @@
-/* Template "Radar Diplomático" — réplica do template oficial da marca.
+/* Templates "Radar Diplomático" (guia de marca: Proposta de Identidade Visual).
+ *
+ * Estilo A — escuro e dourado: cara da marca, análises e destaques (fundos azul-marinho / dourado).
+ * Estilo B — claro, areia e azul-aço: explicações e conceitos (fundos areia / azul-aço).
  *
  * Layouts (escolhidos com "@layout" no início do slide):
  *   capa      etiquetas, título, subtítulo, botão e emblema em baixo à direita
  *   logo      cartão com o emblema, título e texto centrados, botão
- *   lista     título centrado e linhas numeradas em "pílula"
+ *   lista     título centrado e linhas numeradas (pílulas no A, caixas de apoio no B)
  *   texto     etiqueta, título grande e pontos com barra lateral
- *   destaque  cartão com emblema, título e texto, botão por baixo
+ *   destaque  cartão (A) ou balão de destaque (B) com emblema, título e texto
  *   final     etiqueta espaçada, pergunta, texto, botão e fonte
  *
- * Fundo alterna entre azul e dourado (padrão A D D A A D). "Inverter cores" troca tudo.
+ * Os fundos alternam no padrão 1-2-2-1-1-2. "Inverter cores" troca tudo (cada carrossel novo inverte).
  */
 (function () {
   const E = window.Engine;
   const { withAlpha, mix, rr, text, fontStack } = E;
   const { drawImg } = window.TemplateHelpers;
 
-  const PATTERN = ['azul', 'dourado', 'dourado', 'azul', 'azul', 'dourado'];
-  const ITALIC = 'Lora';
+  // Paleta oficial
+  const BRAND = { navy: '#07173A', gold: '#E0A82E', marfim: '#F7F3E8', ardosia: '#5B6575', areia: '#EADFC8', aco: '#1F4573' };
 
-  function themeOf(S) {
-    if (S.slide.theme) return S.slide.theme;
-    const t = PATTERN[S.i % PATTERN.length];
-    return S.cfg.invert ? (t === 'azul' ? 'dourado' : 'azul') : t;
+  const STYLES = {
+    A: { pattern: ['azul', 'dourado', 'dourado', 'azul', 'azul', 'dourado'], dark: 'azul', light: 'dourado' },
+    B: { pattern: ['areia', 'aco', 'aco', 'areia', 'areia', 'aco'], dark: 'aco', light: 'areia' },
+  };
+  // permite escrever "@lista azul"/"@lista dourado" também no Estilo B (e vice-versa)
+  const EQUIV = { A: { areia: 'dourado', aco: 'azul' }, B: { azul: 'aco', dourado: 'areia' } };
+
+  function makeThemeOf(style) {
+    const st = STYLES[style];
+    return function themeOf(S) {
+      if (S.slide.theme) return EQUIV[style][S.slide.theme] || S.slide.theme;
+      const t = st.pattern[S.i % st.pattern.length];
+      return S.cfg.invert ? (t === st.dark ? st.light : st.dark) : t;
+    };
   }
 
   function layoutOf(S) {
@@ -33,34 +46,80 @@
     return 'texto';
   }
 
+  /** Cores de cada fundo. As cores editáveis (S.c) mapeiam para as do estilo. */
   function palette(S, theme) {
-    const navy = S.c.bg;
-    const cream = S.c.fg;
-    const gold = S.c.accent;
-    if (theme === 'azul') {
+    if (theme === 'azul' || theme === 'dourado') {
+      const navy = S.c.bg, cream = S.c.fg, gold = S.c.accent;
+      if (theme === 'azul') {
+        return {
+          theme, navy, cream, gold, light: false,
+          bg: { type: 'solid', color: navy }, stripes: true, rAlpha: 0.07,
+          ink: gold, inkK: 1, peak: 0.26, swoosh: gold, swooshK: 1, glow: true,
+          title: cream, hl: gold, body: withAlpha(cream, 0.9), strong: cream,
+          brand: gold, line: withAlpha(cream, 0.9), footer: cream,
+          pillFill: gold, pillText: navy, bar: gold,
+          rowFill: gold, rowNum: navy, rowText: navy,
+          card: { fill: withAlpha('#000000', 0.38), stroke: gold, inner: 'azul' },
+        };
+      }
       return {
-        theme, navy, cream, gold,
-        title: cream, hl: gold, body: withAlpha(cream, 0.9), strong: cream,
-        brand: gold, line: withAlpha(cream, 0.9), footer: cream,
-        pillFill: gold, pillText: navy, bar: gold,
-        rowFill: gold, rowNum: navy, rowText: navy,
+        theme, navy, cream, gold, light: true,
+        bg: { type: 'gold' }, stripes: false, rAlpha: 0.3,
+        ink: navy, inkK: 0.8, peak: 0.16, swoosh: navy, swooshK: 0.45, glow: false,
+        title: navy, hl: navy, body: withAlpha(navy, 0.92), strong: navy,
+        brand: navy, line: navy, footer: navy,
+        pillFill: navy, pillText: cream, bar: navy,
+        rowFill: navy, rowNum: cream, rowText: cream,
+        card: { fill: navy, inner: 'azul' },
       };
     }
-    return {
-      theme, navy, cream, gold,
-      title: navy, hl: navy, body: withAlpha(navy, 0.92), strong: navy,
-      brand: navy, line: navy, footer: navy,
-      pillFill: navy, pillText: cream, bar: navy,
-      rowFill: navy, rowNum: cream, rowText: cream,
+    // Estilo B
+    const areia = S.c.bg, navy = S.c.fg, aco = S.c.accent;
+    const marfim = BRAND.marfim, gold = BRAND.gold, ardosia = BRAND.ardosia;
+    if (theme === 'aco') {
+      return {
+        theme, navy, cream: marfim, gold, aco, areia, light: false,
+        bg: { type: 'solid', color: aco }, stripes: true, rAlpha: 0.07,
+        ink: areia, inkK: 0.9, peak: 0.2, swoosh: areia, swooshK: 0.7, glow: false,
+        title: marfim, hl: gold, body: withAlpha(marfim, 0.9), strong: marfim,
+        brand: areia, line: withAlpha(marfim, 0.9), footer: marfim,
+        pillFill: gold, pillText: navy, bar: gold,
+        rowFill: marfim, rowNum: aco, rowText: navy, rowItalic: true,
+        card: { fill: marfim, inner: 'cartaoB' },
+      };
+    }
+    const base = {
+      theme, navy, cream: marfim, gold, aco, areia, light: true,
+      bg: { type: 'areia', color: areia }, stripes: false, rAlpha: 0.45,
+      ink: aco, inkK: 0.8, peak: 0.13, swoosh: aco, swooshK: 0.5, glow: false,
+      title: navy, hl: aco, body: mix(navy, ardosia, 0.55), strong: navy,
+      brand: aco, line: navy, footer: navy,
+      pillFill: aco, pillText: marfim, bar: aco,
+      rowFill: marfim, rowBorder: withAlpha(aco, 0.28), rowNum: aco, rowText: navy, rowItalic: true,
+      card: { fill: marfim, stroke: withAlpha(aco, 0.3), inner: 'cartaoB' },
     };
+    if (theme === 'cartaoB') return { ...base, theme };
+    return base;
   }
 
   /* ---------- fundo ---------- */
   function background(S, P) {
     const { ctx, W, H } = S;
-    if (P.theme === 'azul') {
-      ctx.fillStyle = P.navy;
-      ctx.fillRect(0, 0, W, H);
+    if (P.bg.type === 'gold') {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, mix(P.gold, '#FFFFFF', 0.5));
+      g.addColorStop(0.55, mix(P.gold, '#B49B6B', 0.5));
+      g.addColorStop(1, mix(P.gold, '#FFFFFF', 0.32));
+      ctx.fillStyle = g;
+    } else if (P.bg.type === 'areia') {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, mix(P.bg.color, BRAND.marfim, 0.55));
+      g.addColorStop(0.6, P.bg.color);
+      g.addColorStop(1, mix(P.bg.color, BRAND.marfim, 0.3));
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = P.bg.color;
+    ctx.fillRect(0, 0, W, H);
+    if (P.stripes) {
       ctx.save();
       ctx.strokeStyle = withAlpha('#FFFFFF', 0.035);
       ctx.lineWidth = 1.5;
@@ -71,19 +130,12 @@
       }
       ctx.stroke();
       ctx.restore();
-    } else {
-      const g = ctx.createLinearGradient(0, 0, W, H);
-      g.addColorStop(0, mix(P.gold, '#FFFFFF', 0.5));
-      g.addColorStop(0.55, mix(P.gold, '#B49B6B', 0.5));
-      g.addColorStop(1, mix(P.gold, '#FFFFFF', 0.32));
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
     }
-    // "R" gigante
+    // "R" gigante (marca d'água)
     ctx.save();
     ctx.font = `700 ${Math.round(Math.min(H, W * 1.25) * 0.93)}px ${fontStack(S.f.title)}`;
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = P.theme === 'azul' ? withAlpha('#FFFFFF', 0.07) : withAlpha('#FFFFFF', 0.3);
+    ctx.fillStyle = withAlpha('#FFFFFF', P.rAlpha);
     ctx.fillText('R', W * 0.36, Math.min(H, W * 1.25) * 0.69);
     ctx.restore();
   }
@@ -91,8 +143,8 @@
   /** Radar no fundo: anéis, mira e feixe que roda ao longo do carrossel. */
   function radarDecor(S, P, cx, cy, R, fixedAngle) {
     const { ctx, i, n } = S;
-    const ink = P.theme === 'azul' ? P.gold : P.navy;
-    const k0 = P.theme === 'azul' ? 1 : 0.8;
+    const ink = P.ink;
+    const k0 = P.inkK;
     ctx.save();
     ctx.lineWidth = 2;
     for (let k = 1; k <= 4; k++) {
@@ -109,7 +161,7 @@
     // o feixe avança um pouco em cada slide
     const a0 = fixedAngle != null ? fixedAngle : -Math.PI * 0.85 + (n > 1 ? (i / (n - 1)) * Math.PI * 1.1 : 0.4);
     const sweep = 0.7;
-    const peak = P.theme === 'azul' ? 0.26 : 0.16;
+    const peak = P.peak;
     if (ctx.createConicGradient) {
       const cg = ctx.createConicGradient(a0 - sweep, cx, cy);
       cg.addColorStop(0, withAlpha(ink, 0));
@@ -126,15 +178,15 @@
     ctx.restore();
   }
 
-  /** Linhas douradas em curva na base, como no banner da marca. */
+  /** Linhas em curva na base, como no banner da marca. */
   function swoosh(S, P) {
     const { ctx, W, H } = S;
-    const c = P.theme === 'azul' ? P.gold : P.navy;
-    const light = P.theme === 'azul' ? mix(P.gold, '#FFFFFF', 0.35) : P.navy;
-    const k = P.theme === 'azul' ? 1 : 0.45;
+    const c = P.swoosh;
+    const light = P.glow ? mix(c, '#FFFFFF', 0.35) : c;
+    const k = P.swooshK;
     ctx.save();
-    if (P.theme === 'azul') {
-      ctx.shadowColor = P.gold;
+    if (P.glow) {
+      ctx.shadowColor = c;
       ctx.shadowBlur = 18;
     }
     for (const [y0, y1, cy, alpha, lw] of [[H * 0.93, H * 1.02, H * 0.86, 0.9, 3], [H * 0.97, H * 1.06, H * 0.91, 0.45, 2]]) {
@@ -152,6 +204,8 @@
     }
     ctx.restore();
   }
+
+  const emblemFor = (S, P) => (P.light ? S.emblemLight || S.emblem : S.emblem);
 
   function brand(S, P) {
     const name = (S.cfg.name || '').toUpperCase().replace(/\s+/g, '   ');
@@ -209,7 +263,7 @@
   }
 
   function titleBlock(S, P, size, extra = {}) {
-    return { text: S.slide.title, family: S.f.title, weight: 700, size, lh: 1.14, color: P.title, hlColor: P.hl, hlFamily: ITALIC, hlItalic: true, hlWeight: 600, ...extra };
+    return { text: S.slide.title, family: S.f.title, weight: 700, size, lh: 1.14, color: P.title, hlColor: P.hl, hlFamily: S.f.title, hlItalic: true, hlWeight: 700, ...extra };
   }
 
   function bodyBlock(S, P, txt, extra = {}) {
@@ -305,36 +359,36 @@
   }
 
   function emblemEl(S, P, h, mt) {
-    if (!S.emblem) return null;
-    return {
-      h, mt: mt || 0,
-      draw(y) {
-        const ctx = S.ctx;
-        ctx.save();
-        if (P.theme === 'dourado') {
-          ctx.shadowColor = 'rgba(0,0,0,0.25)';
-          ctx.shadowBlur = 24;
-          ctx.shadowOffsetY = 6;
-        }
-        drawImg(ctx, S.emblem, S.W / 2, y, h, 'center');
-        ctx.restore();
-      },
-    };
+    const img = emblemFor(S, P);
+    if (!img) return null;
+    return { h, mt: mt || 0, draw: (y) => drawImg(S.ctx, img, S.W / 2, y, h, 'center') };
   }
 
-  /** Cartão: azul sólido sobre dourado; azul profundo com contorno dourado sobre azul. */
-  function card(S, P, x, y, w, h, r) {
+  /** Cartão / caixa de apoio. Com tail=true desenha um balão de destaque (Estilo B). */
+  function card(S, P, x, y, w, h, r, tail) {
     const ctx = S.ctx;
+    const c = P.card;
+    ctx.beginPath();
     rr(ctx, x, y, w, h, r);
-    if (P.theme === 'dourado') {
-      ctx.fillStyle = P.navy;
-      ctx.fill();
-    } else {
-      ctx.fillStyle = withAlpha('#000000', 0.38);
-      ctx.fill();
+    if (tail) {
+      // bico do balão, em baixo à esquerda
+      const tx = x + 110;
+      ctx.moveTo(tx, y + h - 1);
+      ctx.lineTo(tx - 10, y + h + 46);
+      ctx.lineTo(tx + 56, y + h - 1);
+      ctx.closePath();
+    }
+    ctx.fillStyle = c.fill;
+    ctx.fill();
+    if (c.stroke) {
       ctx.lineWidth = 3.5;
-      ctx.strokeStyle = P.gold;
+      ctx.strokeStyle = c.stroke;
       ctx.stroke();
+      if (tail) {
+        // esconde o contorno entre o balão e o bico
+        ctx.fillStyle = c.fill;
+        ctx.fillRect(x + 102, y + h - 6, 62, 8);
+      }
     }
   }
 
@@ -355,10 +409,15 @@
       h: total, mt: mt || 0,
       draw(y) {
         for (const r of rows) {
-          rr(ctx, x, y, w, r.h, 50);
+          rr(ctx, x, y, w, r.h, P.rowBorder || P.rowItalic ? 28 : 50);
           ctx.fillStyle = P.rowFill;
           ctx.fill();
-          text(S, r.num, x + 70, y + r.h / 2 + 2, { size: 54, weight: 700, color: P.rowNum, family: S.f.title });
+          if (P.rowBorder) {
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = P.rowBorder;
+            ctx.stroke();
+          }
+          text(S, r.num, x + 70, y + r.h / 2 + 2, { size: 54, weight: 700, italic: !!P.rowItalic, color: P.rowNum, family: S.f.title });
           E.paintFit(S, { ls: [r.l], total: r.l.height, s: 1 }, { x: x + textX, w: w - textX - 50 }, y + (r.h - r.l.height) / 2, 'left');
           y += r.h + gap;
         }
@@ -398,8 +457,8 @@
       const p = 86;
       const t = pills(S, P, slide.tags, p, 'left');
       if (t) t.draw(122);
-      // emblema em baixo à direita (versão clara do logótipo sobre fundo dourado)
-      const capaEmblem = P.theme === 'dourado' ? S.emblemLight : S.emblem;
+      // emblema em baixo à direita (versão azul-marinho do logótipo sobre fundo claro)
+      const capaEmblem = emblemFor(S, P);
       if (capaEmblem) {
         const eh = Math.min(390, H * 0.29);
         drawImg(S.ctx, capaEmblem, W - 42, H - 215 - eh, eh, 'right');
@@ -408,8 +467,10 @@
       const btn = button(S, P, slide.button, p, 'left', 48);
       const boxY = 220;
       const boxH = H - boxY - (S.emblem ? 260 : 200);
-      const txt = textEl(S, [titleBlock(S, P, 84), bodyBlock(S, P, slide.text, { size: 31, mt: 40 })], p, colW, 'left', boxH - fixedH([btn]));
-      stack([txt, btn], { y: boxY, h: boxH }, 'center');
+      // o título pode ocupar mais largura (fica acima do emblema); o texto fica numa coluna mais estreita
+      const bodyEl = textEl(S, [bodyBlock(S, P, slide.text, { size: 31, mt: 0 })], p, colW, 'left', (boxH - fixedH([btn])) * 0.4, 40);
+      const ttl = textEl(S, [titleBlock(S, P, 84)], p, W - 2 * p - 60, 'left', boxH - fixedH([btn, bodyEl]));
+      stack([ttl, bodyEl, btn], { y: boxY, h: boxH }, 'center');
     },
 
     logo(S, P) {
@@ -419,7 +480,8 @@
       const cw = W - 2 * cx;
       const ch = Math.min(385, H * 0.29);
       card(S, P, cx, cy, cw, ch, 34);
-      if (S.emblem) drawImg(S.ctx, S.emblem, W / 2, cy + ch * 0.14, ch * 0.72, 'center');
+      const em = emblemFor(S, palette(S, P.card.inner));
+      if (em) drawImg(S.ctx, em, W / 2, cy + ch * 0.14, ch * 0.72, 'center');
       const btn = button(S, P, slide.button, W / 2, 'center', 56);
       const boxY = cy + ch + 50;
       const boxH = H - boxY - 170;
@@ -457,7 +519,8 @@
       const cx = 115;
       const cw = W - 2 * cx;
       const pad = 66;
-      const inner = palette(S, 'azul'); // dentro do cartão o texto é sempre claro
+      const inner = palette(S, P.card.inner); // cores de texto do interior do cartão
+      const balloon = P.card.inner === 'cartaoB';
       const btn = button(S, P, slide.button, W / 2, 'center', 110);
       const em = emblemEl(S, inner, 210);
       const maxText = H - 125 - 190 - fixedH([btn]) - 2 * pad - (em ? em.h + 40 : 0);
@@ -466,7 +529,7 @@
       const cardEl = {
         h: cardH,
         draw(y) {
-          card(S, P, cx, y, cw, cardH, 42);
+          card(S, P, cx, y, cw, cardH, 42, balloon);
           stack([em, txt], { y: y + pad, h: cardH - 2 * pad }, 'top');
         },
       };
@@ -490,32 +553,39 @@
     return (slide.items || []).map((i) => '• ' + i).join('\n');
   }
 
-  const radar = {
-    name: 'Radar Diplomático',
-    colors: { bg: '#07173A', fg: '#F6F2E7', accent: '#E3A92E' },
-    fonts: { title: 'Source Serif 4', body: 'Inter' },
-    layouts: Object.keys(LAYOUTS),
-    themeOf,
-    layoutOf,
-    draw(S) {
-      const theme = themeOf(S);
-      const P = palette(S, theme);
-      background(S, P);
-      const layout = layoutOf(S);
-      if (layout === 'capa' && S.emblem) {
-        // na capa o radar nasce do emblema
-        const eh = Math.min(390, S.H * 0.29);
-        const ew = (S.emblem.width / S.emblem.height) * eh;
-        radarDecor(S, P, S.W - 42 - ew / 2, S.H - 215 - eh * 0.55, S.W * 0.78, -Math.PI * 0.32);
-      } else {
-        radarDecor(S, P, S.W * 0.86, S.H * 0.15, S.W * 0.46);
-      }
-      swoosh(S, P);
-      brand(S, P);
-      (LAYOUTS[layout] || LAYOUTS.texto)(S, P);
-      footer(S, P);
-    },
-  };
+  function makeRadar(style, name, colors) {
+    const themeOf = makeThemeOf(style);
+    return {
+      name,
+      style,
+      colors,
+      fonts: { title: 'Playfair Display', body: 'Inter' },
+      layouts: Object.keys(LAYOUTS),
+      themeOf,
+      layoutOf,
+      draw(S) {
+        const P = palette(S, themeOf(S));
+        background(S, P);
+        const layout = layoutOf(S);
+        const capaEm = emblemFor(S, P);
+        if (layout === 'capa' && capaEm) {
+          // na capa o radar nasce do emblema
+          const eh = Math.min(390, S.H * 0.29);
+          const ew = (capaEm.width / capaEm.height) * eh;
+          radarDecor(S, P, S.W - 42 - ew / 2, S.H - 215 - eh * 0.55, S.W * 0.78, -Math.PI * 0.32);
+        } else {
+          radarDecor(S, P, S.W * 0.86, S.H * 0.15, S.W * 0.46);
+        }
+        swoosh(S, P);
+        brand(S, P);
+        (LAYOUTS[layout] || LAYOUTS.texto)(S, P);
+        footer(S, P);
+      },
+    };
+  }
+
+  const radar = makeRadar('A', 'Radar · Estilo A', { bg: BRAND.navy, fg: BRAND.marfim, accent: BRAND.gold });
+  const radarB = makeRadar('B', 'Radar · Estilo B', { bg: BRAND.areia, fg: BRAND.navy, accent: BRAND.aco });
 
   /* ---------- design anterior, mantido como opção ---------- */
   function titleSize(kind, cover, cta, content) {
@@ -531,7 +601,7 @@
       this.drawInner(S);
     },
     name: 'Radar Clássico',
-    colors: { bg: '#020D2E', fg: '#FCF7ED', accent: '#F0A912' },
+    colors: { bg: BRAND.navy, fg: BRAND.marfim, accent: BRAND.gold },
     fonts: { title: 'Playfair Display', body: 'Inter' },
     drawInner(S) {
       const { ctx, W, H, c, f, slide, kind, i, n } = S;
@@ -656,5 +726,5 @@
     },
   };
 
-  window.TEMPLATES = { radar, radarClassico, ...window.TEMPLATES };
+  window.TEMPLATES = { radar, radarB, radarClassico, ...window.TEMPLATES };
 })();

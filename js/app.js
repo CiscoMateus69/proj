@@ -1,20 +1,17 @@
 /* Lógica da aplicação: estado, interpretação do texto, pré-visualização e exportação. */
 (function () {
   const TEMPLATES = window.TEMPLATES;
-  const STORAGE_KEY = 'carrossel-studio-v3';
+  const STORAGE_KEY = 'carrossel-studio-v4';
   const FONTS = ['Source Serif 4', 'Inter', 'Cinzel', 'Space Grotesk', 'Montserrat', 'Poppins', 'Bebas Neue', 'Playfair Display', 'DM Serif Display', 'Lora'];
   const FORMATS = { '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
+  // Só combinações da paleta oficial (o guia de marca pede para evitar cores néon/vibrantes)
   const PALETTES = [
-    { bg: '#07173A', fg: '#F6F2E7', accent: '#E3A92E' },
-    { bg: '#F6F2E7', fg: '#07173A', accent: '#C8901E' },
-    { bg: '#F7F5F0', fg: '#141414', accent: '#E4572E' },
-    { bg: '#0B0B14', fg: '#FFFFFF', accent: '#8B5CFF' },
-    { bg: '#FFFFFF', fg: '#0F1419', accent: '#1D9BF0' },
-    { bg: '#F2ECE2', fg: '#1E1B18', accent: '#B4442E' },
-    { bg: '#0E2A23', fg: '#F3F0E6', accent: '#C9F24D' },
-    { bg: '#FFF1E6', fg: '#2B1B12', accent: '#FF7A00' },
-    { bg: '#FDEBF1', fg: '#3A0F21', accent: '#E0337A' },
-    { bg: '#101820', fg: '#FFFFFF', accent: '#FEE715' },
+    { bg: '#07173A', fg: '#F7F3E8', accent: '#E0A82E' }, // Estilo A
+    { bg: '#EADFC8', fg: '#07173A', accent: '#1F4573' }, // Estilo B
+    { bg: '#F7F3E8', fg: '#07173A', accent: '#E0A82E' }, // marfim + dourado
+    { bg: '#F7F3E8', fg: '#07173A', accent: '#1F4573' }, // marfim + azul-aço
+    { bg: '#1F4573', fg: '#F7F3E8', accent: '#E0A82E' }, // azul-aço + dourado
+    { bg: '#07173A', fg: '#F7F3E8', accent: '#EADFC8' }, // azul-marinho + areia
   ];
 
   const SAMPLE = `@capa
@@ -176,7 +173,7 @@ Fonte: autor, obra (ano)`;
 
   /* ---------- Texto -> slides ---------- */
   const LAYOUT_NAMES = { capa: 'capa', logo: 'logo', lista: 'lista', texto: 'texto', destaque: 'destaque', final: 'final', cta: 'final', cover: 'capa' };
-  const THEME_NAMES = { azul: 'azul', navy: 'azul', escuro: 'azul', dourado: 'dourado', ouro: 'dourado', gold: 'dourado', claro: 'dourado' };
+  const THEME_NAMES = { azul: 'azul', navy: 'azul', escuro: 'azul', dourado: 'dourado', ouro: 'dourado', gold: 'dourado', claro: 'dourado', areia: 'areia', aco: 'aco', 'aço': 'aco' };
 
   function parseSlides(raw) {
     const blocks = raw
@@ -241,7 +238,7 @@ Fonte: autor, obra (ano)`;
     const todo = [...new Set(families)].filter((f) => !loadedFonts.has(f));
     if (!todo.length) return;
     const loads = [];
-    for (const f of todo) for (const w of ['400', '600', '700', '800', 'italic 400', 'italic 600']) loads.push(document.fonts.load(`${w} 40px "${f}"`).catch(() => {}));
+    for (const f of todo) for (const w of ['400', '600', '700', '800', 'italic 400', 'italic 600', 'italic 700']) loads.push(document.fonts.load(`${w} 40px "${f}"`).catch(() => {}));
     await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 3000))]);
     todo.forEach((f) => loadedFonts.add(f));
   }
@@ -282,7 +279,7 @@ Fonte: autor, obra (ano)`;
 
   async function render() {
     save();
-    const families = [state.fonts.title, state.fonts.body, 'Inter', 'Cinzel', 'Lora', 'Source Serif 4'];
+    const families = [state.fonts.title, state.fonts.body, 'Inter', 'Cinzel', 'Playfair Display'];
     Object.values(TEMPLATES).forEach((t) => families.push(t.fonts.title, t.fonts.body));
     await ensureFonts(families);
 
