@@ -398,18 +398,11 @@
       const p = 86;
       const t = pills(S, P, slide.tags, p, 'left');
       if (t) t.draw(122);
-      // emblema em baixo à direita
-      if (S.emblem) {
+      // emblema em baixo à direita (versão clara do logótipo sobre fundo dourado)
+      const capaEmblem = P.theme === 'dourado' ? S.emblemLight : S.emblem;
+      if (capaEmblem) {
         const eh = Math.min(390, H * 0.29);
-        const ctx = S.ctx;
-        ctx.save();
-        if (P.theme === 'dourado') {
-          ctx.shadowColor = 'rgba(0,0,0,0.25)';
-          ctx.shadowBlur = 30;
-          ctx.shadowOffsetY = 8;
-        }
-        drawImg(ctx, S.emblem, W - 42, H - 215 - eh, eh, 'right');
-        ctx.restore();
+        drawImg(S.ctx, capaEmblem, W - 42, H - 215 - eh, eh, 'right');
       }
       const colW = 540;
       const btn = button(S, P, slide.button, p, 'left', 48);
@@ -532,10 +525,15 @@
   const { drawBlocks, drawSwipe, contrast } = E;
 
   const radarClassico = {
+    // em fundo claro usa o logótipo azul-marinho e dourado
+    draw(S) {
+      if (E.luminance(S.c.bg) > 0.45) S = { ...S, logo: S.logoLight, emblem: S.emblemLight };
+      this.drawInner(S);
+    },
     name: 'Radar Clássico',
     colors: { bg: '#020D2E', fg: '#FCF7ED', accent: '#F0A912' },
     fonts: { title: 'Playfair Display', body: 'Inter' },
-    draw(S) {
+    drawInner(S) {
       const { ctx, W, H, c, f, slide, kind, i, n } = S;
       const p = 90;
       const gold = c.accent;
@@ -546,7 +544,7 @@
       ctx.fillStyle = c.bg;
       ctx.fillRect(0, 0, W, H);
       const bg = ctx.createRadialGradient(W * 0.5, H * 0.38, 0, W * 0.5, H * 0.38, H * 0.85);
-      bg.addColorStop(0, withAlpha(E.mix(c.bg, '#2B4C9B', 0.45), 1));
+      bg.addColorStop(0, withAlpha(E.luminance(c.bg) > 0.45 ? E.mix(c.bg, c.accent, 0.12) : E.mix(c.bg, '#2B4C9B', 0.45), 1));
       bg.addColorStop(1, withAlpha(c.bg, 0));
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);

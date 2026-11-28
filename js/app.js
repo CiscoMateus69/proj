@@ -5,7 +5,8 @@
   const FONTS = ['Source Serif 4', 'Inter', 'Cinzel', 'Space Grotesk', 'Montserrat', 'Poppins', 'Bebas Neue', 'Playfair Display', 'DM Serif Display', 'Lora'];
   const FORMATS = { '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
   const PALETTES = [
-    { bg: '#020D2E', fg: '#FCF7ED', accent: '#F0A912' },
+    { bg: '#07173A', fg: '#F6F2E7', accent: '#E3A92E' },
+    { bg: '#F6F2E7', fg: '#07173A', accent: '#C8901E' },
     { bg: '#F7F5F0', fg: '#141414', accent: '#E4572E' },
     { bg: '#0B0B14', fg: '#FFFFFF', accent: '#8B5CFF' },
     { bg: '#FFFFFF', fg: '#0F1419', accent: '#1D9BF0' },
@@ -122,7 +123,9 @@ Fonte: autor, obra (ano)`;
   let avatarImg = null;
   let logoImg = null;
   let emblemImg = null;
-  const brandImgs = { logo: null, emblem: null };
+  let logoLightImg = null;
+  let emblemLightImg = null;
+  const brandImgs = { logo: null, emblem: null, logoLight: null, emblemLight: null };
 
   function loadImage(src) {
     return new Promise((res) => {
@@ -136,13 +139,18 @@ Fonte: autor, obra (ano)`;
 
   async function loadBrand() {
     const A = window.BRAND_ASSETS || {};
-    [brandImgs.logo, brandImgs.emblem] = await Promise.all([loadImage(A.logo), loadImage(A.emblem)]);
+    [brandImgs.logo, brandImgs.emblem, brandImgs.logoLight, brandImgs.emblemLight] = await Promise.all(
+      [A.logo, A.emblem, A.logoLight, A.emblemLight].map(loadImage)
+    );
   }
 
   async function loadLogo() {
     const custom = await loadImage(state.logo);
     logoImg = custom || brandImgs.logo;
     emblemImg = custom || brandImgs.emblem;
+    // versão para fundo claro (azul-marinho e dourado)
+    logoLightImg = custom || brandImgs.logoLight || logoImg;
+    emblemLightImg = custom || brandImgs.emblemLight || emblemImg;
     const prev = document.querySelector('#logo-preview');
     if (prev) prev.style.backgroundImage = logoImg ? `url(${logoImg.src})` : '';
   }
@@ -256,6 +264,8 @@ Fonte: autor, obra (ano)`;
       avatar: avatarImg,
       logo: logoImg,
       emblem: emblemImg,
+      logoLight: logoLightImg,
+      emblemLight: emblemLightImg,
     };
     ctx.clearRect(0, 0, W, H);
     tpl.draw(S);
