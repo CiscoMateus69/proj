@@ -1,8 +1,8 @@
 /* Lógica da aplicação: estado, interpretação do texto, pré-visualização e exportação. */
 (function () {
   const TEMPLATES = window.TEMPLATES;
-  const STORAGE_KEY = 'carrossel-studio-v2';
-  const FONTS = ['Inter', 'Cinzel', 'Space Grotesk', 'Montserrat', 'Poppins', 'Bebas Neue', 'Playfair Display', 'DM Serif Display', 'Lora'];
+  const STORAGE_KEY = 'carrossel-studio-v3';
+  const FONTS = ['Source Serif 4', 'Inter', 'Cinzel', 'Space Grotesk', 'Montserrat', 'Poppins', 'Bebas Neue', 'Playfair Display', 'DM Serif Display', 'Lora'];
   const FORMATS = { '4:5': [1080, 1350], '1:1': [1080, 1080], '9:16': [1080, 1920] };
   const PALETTES = [
     { bg: '#020D2E', fg: '#FCF7ED', accent: '#F0A912' },
@@ -16,30 +16,89 @@
     { bg: '#101820', fg: '#FFFFFF', accent: '#FEE715' },
   ];
 
-  const SAMPLE = `## Diplomacia explicada
-# O que faz, afinal, um **embaixador**?
-Arrasta para perceberes o papel de quem representa um país no estrangeiro.
+  const SAMPLE = `@capa
+## Geopolítica | Explicado
+# Porque é que o poder tem de **ser dividido?**
+A separação de poderes explicada em 5 passos, com rigor e sem complicações.
+> Deslize | e perceba como funciona
 ---
-## 01 · Representar
-# A voz do Estado lá fora
-O embaixador é o **representante oficial** do seu país junto de outro Estado ou de uma organização internacional.
+@logo
+# Quem faz as leis
+# **não deve julgar sozinho**
+Quando o mesmo órgão cria, aplica e julga, nada trava o abuso de poder. Este foi o ponto de partida da ideia.
+> Deslize | e veja a solução
 ---
-## 02 · Negociar
-# Acordos e interesses
-Conduz negociações em áreas como **comércio, segurança e cooperação**, sempre em nome do governo que representa.
+@lista
+# Como se divide
+# **o poder?**
+- **Legislativo** · cria as leis
+- **Executivo** · governa e aplica
+- **Judicial** · interpreta e julga
+- **Controlo** · poderes que se limitam
+> Guarde este post | para consultar mais tarde
 ---
-## 03 · Proteger
-# Apoio aos cidadãos
-- Acompanha a rede consular
-- Apoia nacionais em situações de crise
-- Defende os interesses da **comunidade** no país
+@texto
+## A origem
+# Uma ideia
+# **com história**
+- Já existia na Antiguidade clássica.
+- Locke desenvolveu-a em Inglaterra.
+- Montesquieu sistematizou-a em **O Espírito das Leis**, em 1748.
 ---
-## 04 · Informar
-# Os olhos e ouvidos do país
-Analisa a realidade política e económica local e envia **relatórios** que ajudam a decidir a política externa.
+@destaque
+# Cada poder
+# **limita os outros**
+É o sistema de freios e contrapesos. Cada Estado organiza esta relação à sua maneira.
+> Partilhe | com quem gosta de política
 ---
-# Gostaste deste conteúdo?
-Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das relações internacionais.`;
+@final
+## Para pensar
+# Onde o equilíbrio entre poderes
+# **é mais frágil?**
+Deixe a sua perspetiva nos comentários.
+> Responda e marque alguém | que goste de geopolítica
+Fonte: Montesquieu, O Espírito das Leis (1748)`;
+
+  const SKELETON = `@capa
+## Tema | Explicado
+# Pergunta de capa **em destaque?**
+Subtítulo curto que explica o que vem a seguir.
+> Deslize | e perceba como funciona
+---
+@logo
+# Primeira ideia
+# **em itálico**
+Texto de apoio.
+> Deslize | e veja a solução
+---
+@lista
+# Título da
+# **lista?**
+- **Ponto um** · explicação
+- **Ponto dois** · explicação
+- **Ponto três** · explicação
+> Guarde este post | para consultar mais tarde
+---
+@texto
+## Contexto
+# Título
+# **com destaque**
+- Primeiro facto.
+- Segundo facto.
+---
+@destaque
+# Mensagem
+# **principal**
+Frase que resume a ideia.
+> Partilhe | com quem gosta de política
+---
+@final
+## Para pensar
+# Pergunta para
+# **os comentários?**
+Deixe a sua perspetiva nos comentários.
+> Responda e marque alguém | que goste de geopolítica
+Fonte: autor, obra (ano)`;
 
   const DEFAULTS = {
     text: SAMPLE,
@@ -49,6 +108,7 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
     fonts: { ...TEMPLATES.radar.fonts },
     name: 'Radar Diplomático',
     handle: '@radardiplomatico',
+    invert: false,
     avatar: null,
     logo: null,
     cover: true,
@@ -107,6 +167,9 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
   }
 
   /* ---------- Texto -> slides ---------- */
+  const LAYOUT_NAMES = { capa: 'capa', logo: 'logo', lista: 'lista', texto: 'texto', destaque: 'destaque', final: 'final', cta: 'final', cover: 'capa' };
+  const THEME_NAMES = { azul: 'azul', navy: 'azul', escuro: 'azul', dourado: 'dourado', ouro: 'dourado', gold: 'dourado', claro: 'dourado' };
+
   function parseSlides(raw) {
     const blocks = raw
       .replace(/\r/g, '')
@@ -115,17 +178,40 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
       .filter((b) => b.trim());
     const explicit = /^#\s+/m.test(raw);
     return blocks.map((block) => {
-      const lines = block.split('\n');
-      let title = '';
-      let label = '';
+      const s = { layout: '', theme: '', label: '', tags: [], title: '', body: '', text: '', items: [], button: null, note: '' };
+      const titles = [];
       const body = [];
-      lines.forEach((l, idx) => {
-        if (/^##\s+/.test(l) && !label) label = l.replace(/^##\s+/, '').trim();
-        else if (/^#\s+/.test(l) && !title) title = l.replace(/^#\s+/, '').trim();
-        else if (!explicit && !title && idx === lines.findIndex((x) => x.trim() && !/^##\s+/.test(x))) title = l.trim();
-        else body.push(l);
-      });
-      return { label, title, body: body.join('\n').replace(/^\n+|\s+$/g, '') };
+      let lines = block.split('\n');
+      for (const l of lines) {
+        const t = l.trim();
+        let m;
+        if ((m = t.match(/^@(\S+)(?:\s+(\S+))?/)) && !s.layout && !s.theme && !titles.length && !body.length) {
+          for (const w of [m[1], m[2]].filter(Boolean).map((x) => x.toLowerCase())) {
+            if (LAYOUT_NAMES[w]) s.layout = LAYOUT_NAMES[w];
+            else if (THEME_NAMES[w]) s.theme = THEME_NAMES[w];
+          }
+        } else if (/^##\s+/.test(t) && !s.tags.length) {
+          s.tags = t.replace(/^##\s+/, '').split('|').map((x) => x.trim()).filter(Boolean);
+        } else if (/^#\s+/.test(t)) {
+          titles.push(t.replace(/^#\s+/, ''));
+        } else if ((m = t.match(/^>\s*(.*)$/))) {
+          const [bold, ...rest] = m[1].split('|');
+          s.button = { bold: bold.trim(), rest: rest.join('|').trim() };
+        } else if (/^fonte\s*:/i.test(t)) {
+          s.note = t;
+        } else body.push(l);
+      }
+      if (!explicit && !titles.length) {
+        const k = body.findIndex((x) => x.trim());
+        if (k >= 0) titles.push(body.splice(k, 1)[0].trim());
+      }
+      s.title = titles.join('\n');
+      s.label = s.tags.join(' · ');
+      s.body = body.join('\n').replace(/^\n+|\s+$/g, '');
+      const isItem = (x) => /^\s*([-*•]|\d{1,3}[.)])\s+/.test(x);
+      s.items = body.filter(isItem).map((x) => x.replace(/^\s*[-*•]\s+/, '').trim());
+      s.text = body.filter((x) => !isItem(x)).join('\n').replace(/^\n+|\s+$/g, '');
+      return s;
     });
   }
 
@@ -134,8 +220,8 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
     const n = slides.length;
     slides.forEach((s, i) => {
       s.kind = 'content';
-      if (state.cover && i === 0) s.kind = 'cover';
-      else if (state.cta && n > 2 && i === n - 1) s.kind = 'cta';
+      if (s.layout === 'capa' || (state.cover && i === 0 && !s.layout)) s.kind = 'cover';
+      else if (s.layout === 'final' || (state.cta && n > 2 && i === n - 1 && !s.layout)) s.kind = 'cta';
     });
     return slides;
   }
@@ -147,7 +233,7 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
     const todo = [...new Set(families)].filter((f) => !loadedFonts.has(f));
     if (!todo.length) return;
     const loads = [];
-    for (const f of todo) for (const w of ['400', '700', '800', 'italic 400']) loads.push(document.fonts.load(`${w} 40px "${f}"`).catch(() => {}));
+    for (const f of todo) for (const w of ['400', '600', '700', '800', 'italic 400', 'italic 600']) loads.push(document.fonts.load(`${w} 40px "${f}"`).catch(() => {}));
     await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, 3000))]);
     todo.forEach((f) => loadedFonts.add(f));
   }
@@ -186,7 +272,7 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
 
   async function render() {
     save();
-    const families = [state.fonts.title, state.fonts.body, 'Inter', 'Cinzel'];
+    const families = [state.fonts.title, state.fonts.body, 'Inter', 'Cinzel', 'Lora', 'Source Serif 4'];
     Object.values(TEMPLATES).forEach((t) => families.push(t.fonts.title, t.fonts.body));
     await ensureFonts(families);
 
@@ -203,7 +289,12 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
       slides.forEach((s, i) => {
         const card = strip.children[i];
         drawSlide(card.querySelector('canvas'), slides, i);
-        const kind = s.kind === 'cover' ? 'Capa' : s.kind === 'cta' ? 'Final' : 'Conteúdo';
+        const tpl = TEMPLATES[state.template];
+        let kind = s.kind === 'cover' ? 'Capa' : s.kind === 'cta' ? 'Final' : 'Conteúdo';
+        if (tpl.layoutOf) {
+          const S = { slide: s, i, n: slides.length, cfg: state };
+          kind = `${tpl.layoutOf(S)} · ${tpl.themeOf(S)}`;
+        }
         card.querySelector('.slide-meta span').innerHTML = `<b>${i + 1}</b> · ${kind}`;
         card.dataset.index = i;
       });
@@ -324,7 +415,7 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
     });
   }
 
-  const checks = { 'o-cover': 'cover', 'o-cta': 'cta', 'o-numbers': 'numbers', 'o-swipe': 'swipe', 'o-profile': 'showProfile' };
+  const checks = { 'o-invert': 'invert', 'o-cover': 'cover', 'o-cta': 'cta', 'o-numbers': 'numbers', 'o-swipe': 'swipe', 'o-profile': 'showProfile' };
 
   function syncControls() {
     $('#text').value = state.text;
@@ -336,6 +427,7 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
     $('#p-name').value = state.name;
     $('#p-handle').value = state.handle;
     for (const [id, key] of Object.entries(checks)) $('#' + id).checked = !!state[key];
+    $('#scheme').textContent = state.invert ? 'Começa em dourado' : 'Começa em azul';
     document.querySelectorAll('#formats button').forEach((b) => b.classList.toggle('active', b.dataset.format === state.format));
   }
 
@@ -405,6 +497,15 @@ Segue o **Radar Diplomático** para perceberes o mundo da diplomacia e das rela�
     });
 
     $('#btn-zip').addEventListener('click', downloadZip);
+    $('#btn-new').addEventListener('click', () => {
+      if (state.text.trim() && !confirm('Começar um carrossel novo? O texto atual será substituído e as cores invertidas em relação ao anterior.')) return;
+      state.invert = !state.invert;
+      state.text = SKELETON;
+      syncControls();
+      scheduleRender(0);
+      document.querySelector('.tabs button[data-tab="texto"]').click();
+      $('#text').focus();
+    });
 
     syncControls();
     Promise.all([loadAvatar(), loadBrand().then(loadLogo)]).then(() => render());

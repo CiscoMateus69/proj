@@ -75,7 +75,7 @@
     const fam = fontStack(b.family);
     const it = b.italic ? 'italic ' : '';
     const fN = `${it}${b.weight || 400} ${size}px ${fam}`;
-    const fH = `${b.hlItalic ? 'italic ' : it}${b.hlWeight || b.weight || 400} ${size}px ${fam}`;
+    const fH = `${b.hlItalic ? 'italic ' : it}${b.hlWeight || b.weight || 400} ${size}px ${b.hlFamily ? fontStack(b.hlFamily) : fam}`;
     const text = b.upper ? b.text.toUpperCase() : b.text;
     const lines = [];
     let tooWide = false;
@@ -152,20 +152,9 @@
    * opt: { align: left|center|right, valign: top|center|bottom, before, after }
    * before/after: altura reservada antes/depois do texto (para cabeçalhos, botões...).
    */
-  function drawBlocks(S, blocks, box, opt = {}) {
+  /** Pinta um resultado de fitBlocks a partir de y. Devolve o y final. */
+  function paintFit(S, fit, box, y, align) {
     const ctx = S.ctx;
-    blocks = blocks.filter((b) => b && b.text && b.text.trim());
-    const before = opt.before || 0;
-    const after = opt.after || 0;
-    const fit = blocks.length ? fitBlocks(ctx, blocks, box.w, box.h - before - after) : { ls: [], total: 0, s: 1 };
-    const totalH = before + fit.total + after;
-    let y = box.y;
-    if (opt.valign === 'center') y = box.y + (box.h - totalH) / 2;
-    else if (opt.valign === 'bottom') y = box.y + box.h - totalH;
-    const top = y;
-    y += before;
-    const textTop = y;
-
     ctx.save();
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -177,8 +166,8 @@
           continue;
         }
         let x0 = box.x;
-        if (opt.align === 'center') x0 = box.x + (box.w - ln.w) / 2;
-        else if (opt.align === 'right') x0 = box.x + box.w - ln.w;
+        if (align === 'center') x0 = box.x + (box.w - ln.w) / 2;
+        else if (align === 'right') x0 = box.x + box.w - ln.w;
         const mid = y + ln.h / 2 + l.size * 0.03;
 
         if (l.b.hlBg) {
@@ -203,7 +192,33 @@
       }
     });
     ctx.restore();
-    return { top, textTop, textBottom: y, bottom: y + after, scale: fit.s };
+    return y;
+  }
+
+  /** Mede e ajusta blocos (sem desenhar). */
+  function fit(ctx, blocks, w, maxH) {
+    blocks = blocks.filter((b) => b && b.text && b.text.trim());
+    return blocks.length ? fitBlocks(ctx, blocks, w, maxH) : { ls: [], total: 0, s: 1 };
+  }
+
+  /**
+   * Desenha blocos de texto dentro de uma caixa, encolhendo-os até caberem.
+   * opt: { align: left|center|right, valign: top|center|bottom, before, after }
+   * before/after: altura reservada antes/depois do texto (para cabeçalhos, botões...).
+   */
+  function drawBlocks(S, blocks, box, opt = {}) {
+    const before = opt.before || 0;
+    const after = opt.after || 0;
+    const f = fit(S.ctx, blocks, box.w, box.h - before - after);
+    const totalH = before + f.total + after;
+    let y = box.y;
+    if (opt.valign === 'center') y = box.y + (box.h - totalH) / 2;
+    else if (opt.valign === 'bottom') y = box.y + box.h - totalH;
+    const top = y;
+    y += before;
+    const textTop = y;
+    y = paintFit(S, f, box, y, opt.align);
+    return { top, textTop, textBottom: y, bottom: y + after, scale: f.s };
   }
 
   function text(S, str, x, y, o = {}) {
@@ -301,5 +316,5 @@
     return `${S.i + 1}/${S.n}`;
   }
 
-  window.Engine = { fontStack, withAlpha, mix, contrast, luminance, initials, rr, drawBlocks, text, drawAvatar, drawProfile, drawSwipe, counter };
+  window.Engine = { fit, paintFit, layoutBlock, fontStack, withAlpha, mix, contrast, luminance, initials, rr, drawBlocks, text, drawAvatar, drawProfile, drawSwipe, counter };
 })();

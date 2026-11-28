@@ -1,0 +1,453 @@
+/* Template "Radar Diplomático" — réplica do template oficial da marca.
+ *
+ * Layouts (escolhidos com "@layout" no início do slide):
+ *   capa      etiquetas, título, subtítulo, botão e emblema em baixo à direita
+ *   logo      cartão com o emblema, título e texto centrados, botão
+ *   lista     título centrado e linhas numeradas em "pílula"
+ *   texto     etiqueta, título grande e pontos com barra lateral
+ *   destaque  cartão com emblema, título e texto, botão por baixo
+ *   final     etiqueta espaçada, pergunta, texto, botão e fonte
+ *
+ * Fundo alterna entre azul e dourado (padrão A D D A A D). "Inverter cores" troca tudo.
+ */
+(function () {
+  const E = window.Engine;
+  const { withAlpha, mix, rr, text, fontStack } = E;
+  const { drawImg } = window.TemplateHelpers;
+
+  const PATTERN = ['azul', 'dourado', 'dourado', 'azul', 'azul', 'dourado'];
+  const ITALIC = 'Lora';
+
+  function themeOf(S) {
+    if (S.slide.theme) return S.slide.theme;
+    const t = PATTERN[S.i % PATTERN.length];
+    return S.cfg.invert ? (t === 'azul' ? 'dourado' : 'azul') : t;
+  }
+
+  function layoutOf(S) {
+    const s = S.slide;
+    if (s.layout) return s.layout;
+    if (S.i === 0) return 'capa';
+    if (S.n > 2 && S.i === S.n - 1) return 'final';
+    if (s.items && s.items.length && !s.text) return 'lista';
+    return 'texto';
+  }
+
+  function palette(S, theme) {
+    const navy = S.c.bg;
+    const cream = S.c.fg;
+    const gold = S.c.accent;
+    if (theme === 'azul') {
+      return {
+        theme, navy, cream, gold,
+        title: cream, hl: gold, body: withAlpha(cream, 0.9), strong: cream,
+        brand: gold, line: withAlpha(cream, 0.9), footer: cream,
+        pillFill: gold, pillText: navy, bar: gold,
+        rowFill: gold, rowNum: navy, rowText: navy,
+      };
+    }
+    return {
+      theme, navy, cream, gold,
+      title: navy, hl: navy, body: withAlpha(navy, 0.92), strong: navy,
+      brand: navy, line: navy, footer: navy,
+      pillFill: navy, pillText: cream, bar: navy,
+      rowFill: navy, rowNum: cream, rowText: cream,
+    };
+  }
+
+  /* ---------- fundo ---------- */
+  function background(S, P) {
+    const { ctx, W, H } = S;
+    if (P.theme === 'azul') {
+      ctx.fillStyle = P.navy;
+      ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.strokeStyle = withAlpha('#FFFFFF', 0.035);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let x = -H; x < W; x += 28) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + H, H);
+      }
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, mix(P.gold, '#FFFFFF', 0.5));
+      g.addColorStop(0.55, mix(P.gold, '#B49B6B', 0.5));
+      g.addColorStop(1, mix(P.gold, '#FFFFFF', 0.32));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+    // "R" gigante
+    ctx.save();
+    ctx.font = `700 ${Math.round(Math.min(H, W * 1.25) * 0.93)}px ${fontStack(S.f.title)}`;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = P.theme === 'azul' ? withAlpha('#FFFFFF', 0.07) : withAlpha('#FFFFFF', 0.3);
+    ctx.fillText('R', W * 0.36, Math.min(H, W * 1.25) * 0.69);
+    ctx.restore();
+  }
+
+  function brand(S, P) {
+    const name = (S.cfg.name || '').toUpperCase().replace(/\s+/g, '   ');
+    text(S, name, S.W / 2 + 5, 46, { size: 19, weight: 600, color: P.brand, align: 'center', spacing: 10, family: 'Inter' });
+  }
+
+  function igIcon(ctx, x, y, s, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = s * 0.09;
+    rr(ctx, x, y - s / 2, s, s, s * 0.28);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + s / 2, y, s * 0.23, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + s * 0.77, y - s * 0.27, s * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function footer(S, P) {
+    const p = 86;
+    const y = S.H - 104;
+    if (S.cfg.showProfile && S.cfg.handle) {
+      igIcon(S.ctx, p, y, 30, P.footer);
+      text(S, S.cfg.handle, p + 46, y, { size: 29, weight: 400, color: P.footer, family: 'Inter' });
+    }
+    if (S.cfg.numbers) text(S, `${S.i + 1}/${S.n}`, S.W - p, y, { size: 29, weight: 400, color: P.footer, align: 'right', family: 'Inter' });
+  }
+
+  /* ---------- elementos ---------- */
+  // Cada elemento: { h, mt, draw(y) }
+  function stack(els, box, valign) {
+    els = els.filter(Boolean);
+    const total = els.reduce((a, e, i) => a + (i ? e.mt || 0 : 0) + e.h, 0);
+    let y = box.y;
+    if (valign === 'center') y = box.y + Math.max(0, (box.h - total) / 2);
+    else if (valign === 'bottom') y = box.y + box.h - total;
+    els.forEach((e, i) => {
+      if (i) y += e.mt || 0;
+      e.draw(y);
+      y += e.h;
+    });
+    return y;
+  }
+
+  const fixedH = (els) => els.filter(Boolean).reduce((a, e) => a + (e.mt || 0) + e.h, 0);
+
+  function textEl(S, blocks, x, w, align, maxH, mt) {
+    const f = E.fit(S.ctx, blocks, w, maxH);
+    if (!f.ls.length) return null;
+    return { h: f.total, mt: mt || 0, draw: (y) => E.paintFit(S, f, { x, w }, y, align) };
+  }
+
+  function titleBlock(S, P, size, extra = {}) {
+    return { text: S.slide.title, family: S.f.title, weight: 700, size, lh: 1.14, color: P.title, hlColor: P.hl, hlFamily: ITALIC, hlItalic: true, hlWeight: 600, ...extra };
+  }
+
+  function bodyBlock(S, P, txt, extra = {}) {
+    return { text: txt, family: S.f.body, weight: 400, size: 30, lh: 1.5, color: P.body, hlColor: P.strong, hlWeight: 700, mt: 34, ...extra };
+  }
+
+  function pills(S, P, tags, x, align) {
+    if (!tags || !tags.length) return null;
+    const ctx = S.ctx;
+    const size = 24;
+    const h = 52;
+    const font = `600 ${size}px ${fontStack('Inter')}`;
+    ctx.font = font;
+    const ws = tags.map((t) => ctx.measureText(t).width + 52);
+    const total = ws.reduce((a, b) => a + b, 0) + 14 * (tags.length - 1);
+    return {
+      h,
+      draw(y) {
+        let px = align === 'center' ? x - total / 2 : x;
+        tags.forEach((t, j) => {
+          const filled = j === tags.length - 1;
+          rr(ctx, px, y, ws[j], h, h / 2);
+          if (filled) {
+            ctx.fillStyle = P.pillFill;
+            ctx.fill();
+          } else {
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = P.line;
+            ctx.stroke();
+          }
+          text(S, t, px + ws[j] / 2, y + h / 2 + 1, { size, weight: 600, color: filled ? P.pillText : P.title, align: 'center', family: 'Inter' });
+          px += ws[j] + 14;
+        });
+      },
+    };
+  }
+
+  function arrowIcon(ctx, x, y, s, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y - s * 0.5);
+    ctx.lineTo(x, y + s * 0.15);
+    ctx.lineTo(x + s, y + s * 0.15);
+    ctx.moveTo(x + s * 0.7, y - s * 0.15);
+    ctx.lineTo(x + s, y + s * 0.15);
+    ctx.lineTo(x + s * 0.7, y + s * 0.45);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function button(S, P, btn, x, align, mt) {
+    if (!btn || !(btn.bold || btn.rest)) return null;
+    const ctx = S.ctx;
+    const size = 28;
+    ctx.font = `700 ${size}px ${fontStack('Inter')}`;
+    const w1 = btn.bold ? ctx.measureText(btn.bold).width : 0;
+    ctx.font = `400 ${size}px ${fontStack('Inter')}`;
+    const w2 = btn.rest ? ctx.measureText(btn.rest).width : 0;
+    const tw = Math.max(w1, w2);
+    const two = btn.bold && btn.rest;
+    const h = two ? 116 : 84;
+    const w = Math.min(S.W - 172, 40 + 30 + 30 + tw + 46);
+    return {
+      h,
+      mt: mt || 0,
+      draw(y) {
+        const px = align === 'center' ? x - w / 2 : x;
+        rr(ctx, px, y, w, h, h / 2);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = P.line;
+        ctx.stroke();
+        arrowIcon(ctx, px + 42, y + h / 2, 26, P.title);
+        // no layout alinhado à esquerda o texto do botão também fica à esquerda
+        const ta = align === 'center' ? 'center' : 'left';
+        const cx = ta === 'center' ? px + 100 + tw / 2 : px + 100;
+        if (two) {
+          text(S, btn.bold, cx, y + h / 2 - 19, { size, weight: 700, color: P.title, align: ta, family: 'Inter' });
+          text(S, btn.rest, cx, y + h / 2 + 19, { size, weight: 400, color: P.title, align: ta, family: 'Inter' });
+        } else {
+          text(S, btn.bold || btn.rest, cx, y + h / 2 + 1, { size, weight: btn.bold ? 700 : 400, color: P.title, align: ta, family: 'Inter' });
+        }
+      },
+    };
+  }
+
+  function note(S, P, str, mt) {
+    if (!str) return null;
+    return { h: 30, mt: mt || 0, draw: (y) => text(S, str, S.W / 2, y + 15, { size: 22, weight: 400, color: withAlpha(P.title, 0.85), align: 'center', family: 'Inter' }) };
+  }
+
+  function emblemEl(S, P, h, mt) {
+    if (!S.emblem) return null;
+    return {
+      h, mt: mt || 0,
+      draw(y) {
+        const ctx = S.ctx;
+        ctx.save();
+        if (P.theme === 'dourado') {
+          ctx.shadowColor = 'rgba(0,0,0,0.25)';
+          ctx.shadowBlur = 24;
+          ctx.shadowOffsetY = 6;
+        }
+        drawImg(ctx, S.emblem, S.W / 2, y, h, 'center');
+        ctx.restore();
+      },
+    };
+  }
+
+  /** Cartão: azul sólido sobre dourado; azul profundo com contorno dourado sobre azul. */
+  function card(S, P, x, y, w, h, r) {
+    const ctx = S.ctx;
+    rr(ctx, x, y, w, h, r);
+    if (P.theme === 'dourado') {
+      ctx.fillStyle = P.navy;
+      ctx.fill();
+    } else {
+      ctx.fillStyle = withAlpha('#000000', 0.38);
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = P.gold;
+      ctx.stroke();
+    }
+  }
+
+  function rowItems(S, P, items, x, w, mt) {
+    if (!items || !items.length) return null;
+    const ctx = S.ctx;
+    const textX = 190;
+    const rows = items.map((it, k) => {
+      const m = it.match(/^(\d{1,3})[.)]?\s+(.*)$/);
+      const num = m ? m[1].padStart(2, '0') : String(k + 1).padStart(2, '0');
+      const body = m ? m[2] : it;
+      const l = E.layoutBlock(ctx, { text: body, family: S.f.body, weight: 400, size: 30, lh: 1.35, color: P.rowText, hlColor: P.rowText, hlWeight: 700 }, w - textX - 50, 1);
+      return { num, l, h: Math.max(100, l.height + 40) };
+    });
+    const gap = 24;
+    const total = rows.reduce((a, r) => a + r.h, 0) + gap * (rows.length - 1);
+    return {
+      h: total, mt: mt || 0,
+      draw(y) {
+        for (const r of rows) {
+          rr(ctx, x, y, w, r.h, 50);
+          ctx.fillStyle = P.rowFill;
+          ctx.fill();
+          text(S, r.num, x + 70, y + r.h / 2 + 2, { size: 54, weight: 700, color: P.rowNum, family: S.f.title });
+          E.paintFit(S, { ls: [r.l], total: r.l.height, s: 1 }, { x: x + textX, w: w - textX - 50 }, y + (r.h - r.l.height) / 2, 'left');
+          y += r.h + gap;
+        }
+      },
+    };
+  }
+
+  function barItems(S, P, items, x, w, mt, maxH) {
+    if (!items || !items.length) return null;
+    const ctx = S.ctx;
+    let s = 1;
+    let ls;
+    const gap = 34;
+    for (; s > 0.4; s *= 0.93) {
+      ls = items.map((it) => E.layoutBlock(ctx, { text: it, family: S.f.body, weight: 400, size: 30, lh: 1.5, color: P.body, hlColor: P.strong, hlWeight: 700 }, w - 44, s));
+      const tot = ls.reduce((a, l) => a + l.height, 0) + gap * s * (ls.length - 1);
+      if (!maxH || tot <= maxH) break;
+    }
+    const total = ls.reduce((a, l) => a + l.height, 0) + gap * s * (ls.length - 1);
+    return {
+      h: total, mt: mt || 0,
+      draw(y) {
+        for (const l of ls) {
+          ctx.fillStyle = P.bar;
+          ctx.fillRect(x, y + 4, 4, l.height - 8);
+          E.paintFit(S, { ls: [l], total: l.height, s: 1 }, { x: x + 44, w: w - 44 }, y, 'left');
+          y += l.height + gap * s;
+        }
+      },
+    };
+  }
+
+  /* ---------- layouts ---------- */
+  const LAYOUTS = {
+    capa(S, P) {
+      const { W, H, slide } = S;
+      const p = 86;
+      const t = pills(S, P, slide.tags, p, 'left');
+      if (t) t.draw(122);
+      // emblema em baixo à direita
+      if (S.emblem) {
+        const eh = Math.min(390, H * 0.29);
+        const ctx = S.ctx;
+        ctx.save();
+        if (P.theme === 'dourado') {
+          ctx.shadowColor = 'rgba(0,0,0,0.25)';
+          ctx.shadowBlur = 30;
+          ctx.shadowOffsetY = 8;
+        }
+        drawImg(ctx, S.emblem, W - 42, H - 215 - eh, eh, 'right');
+        ctx.restore();
+      }
+      const colW = 540;
+      const btn = button(S, P, slide.button, p, 'left', 48);
+      const boxY = 220;
+      const boxH = H - boxY - (S.emblem ? 260 : 200);
+      const txt = textEl(S, [titleBlock(S, P, 84), bodyBlock(S, P, slide.text, { size: 31, mt: 40 })], p, colW, 'left', boxH - fixedH([btn]));
+      stack([txt, btn], { y: boxY, h: boxH }, 'center');
+    },
+
+    logo(S, P) {
+      const { W, H, slide } = S;
+      const cx = 162;
+      const cy = 125;
+      const cw = W - 2 * cx;
+      const ch = Math.min(385, H * 0.29);
+      card(S, P, cx, cy, cw, ch, 34);
+      if (S.emblem) drawImg(S.ctx, S.emblem, W / 2, cy + ch * 0.14, ch * 0.72, 'center');
+      const btn = button(S, P, slide.button, W / 2, 'center', 56);
+      const boxY = cy + ch + 50;
+      const boxH = H - boxY - 170;
+      const txt = textEl(S, [titleBlock(S, P, 76), bodyBlock(S, P, slide.text || itemsAsText(slide), { mt: 28 })], 110, W - 220, 'center', boxH - fixedH([btn]));
+      stack([txt, btn], { y: boxY, h: boxH }, 'center');
+    },
+
+    lista(S, P) {
+      const { W, H, slide } = S;
+      const x = 101;
+      const w = W - 2 * x;
+      const rows = rowItems(S, P, slide.items, x, w, 80);
+      const btn = button(S, P, slide.button, W / 2, 'center', 80);
+      const boxY = 110;
+      const boxH = H - boxY - 170;
+      const txt = textEl(S, [titleBlock(S, P, 80, { lh: 1.12 }), bodyBlock(S, P, slide.text, { mt: 26 })], 100, W - 200, 'center', boxH - fixedH([rows, btn]));
+      stack([txt, rows, btn], { y: boxY, h: boxH }, 'center');
+    },
+
+    texto(S, P) {
+      const { W, H, slide } = S;
+      const p = 108;
+      const t = pills(S, P, slide.tags, p, 'left');
+      if (t) t.draw(122);
+      const btn = button(S, P, slide.button, p, 'left', 60);
+      const boxY = 220;
+      const boxH = H - boxY - 190;
+      const bars = barItems(S, P, slide.items, p, W - 2 * p - 40, 56, boxH * 0.55);
+      const txt = textEl(S, [titleBlock(S, P, 90, { lh: 1.1 }), bodyBlock(S, P, slide.text, { mt: 44 })], p, W - 2 * p, 'left', boxH - fixedH([bars, btn]));
+      stack([txt, bars, btn], { y: boxY, h: boxH }, 'center');
+    },
+
+    destaque(S, P) {
+      const { W, H, slide } = S;
+      const cx = 115;
+      const cw = W - 2 * cx;
+      const pad = 66;
+      const inner = palette(S, 'azul'); // dentro do cartão o texto é sempre claro
+      const btn = button(S, P, slide.button, W / 2, 'center', 110);
+      const em = emblemEl(S, inner, 210);
+      const maxText = H - 125 - 190 - fixedH([btn]) - 2 * pad - (em ? em.h + 40 : 0);
+      const txt = textEl(S, [titleBlock(S, inner, 76), bodyBlock(S, inner, slide.text || itemsAsText(slide), { mt: 32 })], cx + 60, cw - 120, 'center', maxText, em ? 40 : 0);
+      const cardH = 2 * pad + fixedH([em, txt]) - (em ? 0 : txt ? txt.mt : 0);
+      const cardEl = {
+        h: cardH,
+        draw(y) {
+          card(S, P, cx, y, cw, cardH, 42);
+          stack([em, txt], { y: y + pad, h: cardH - 2 * pad }, 'top');
+        },
+      };
+      stack([cardEl, btn], { y: 125, h: H - 125 - 190 }, 'center');
+    },
+
+    final(S, P) {
+      const { W, H, slide } = S;
+      const label = slide.tags && slide.tags.length ? slide.tags.join(' · ') : '';
+      const lab = label ? { h: 34, draw: (y) => text(S, label, W / 2 + 3, y + 17, { size: 25, weight: 600, color: P.title, align: 'center', spacing: 6, upper: true, family: 'Inter' }) } : null;
+      const btn = button(S, P, slide.button, W / 2, 'center', 110);
+      const nt = note(S, P, slide.note, 26);
+      const boxY = 110;
+      const boxH = H - boxY - 230;
+      const txt = textEl(S, [titleBlock(S, P, 78), bodyBlock(S, P, slide.text || itemsAsText(slide), { mt: 30 })], 100, W - 200, 'center', boxH - fixedH([lab, btn, nt]) - 40, lab ? 40 : 0);
+      stack([lab, txt, btn, nt], { y: boxY, h: boxH }, 'center');
+    },
+  };
+
+  function itemsAsText(slide) {
+    return (slide.items || []).map((i) => '• ' + i).join('\n');
+  }
+
+  const radar = {
+    name: 'Radar Diplomático',
+    colors: { bg: '#07173A', fg: '#F6F2E7', accent: '#E3A92E' },
+    fonts: { title: 'Source Serif 4', body: 'Inter' },
+    layouts: Object.keys(LAYOUTS),
+    themeOf,
+    layoutOf,
+    draw(S) {
+      const theme = themeOf(S);
+      const P = palette(S, theme);
+      background(S, P);
+      brand(S, P);
+      (LAYOUTS[layoutOf(S)] || LAYOUTS.texto)(S, P);
+      footer(S, P);
+    },
+  };
+
+  window.TEMPLATES = { radar, ...window.TEMPLATES };
+})();

@@ -11,26 +11,43 @@ Abre o `index.html` no navegador (não precisa de instalar nada). Para publicar 
 3. **Perfil**: nome, @ e foto/logótipo.
 4. Clica em **PNG** em cada slide, ou em **Descarregar tudo (.zip)**.
 
-### Como escrever o texto
+### Como escrever o texto (template Radar Diplomático)
 
 ```
-## Etiqueta pequena (opcional)
-# Título do slide
-Texto do slide com **palavras em destaque**.
+@capa
+## Geopolítica | Explicado
+# Porque é que o poder tem de **ser dividido?**
+A separação de poderes explicada em 5 passos.
+> Deslize | e perceba como funciona
 ---
-# Segundo slide
-- item de lista
-- outro item
+@lista
+# Como se divide
+# **o poder?**
+- **Legislativo** · cria as leis
+- **Executivo** · governa e aplica
+> Guarde este post | para consultar mais tarde
+---
+@final
+## Para pensar
+# Pergunta **final?**
+Deixe a sua perspetiva nos comentários.
+> Responda e marque alguém | que goste de geopolítica
+Fonte: Autor, Obra (ano)
 ```
 
-- `---` numa linha sozinha separa slides
-- `# ` título · `## ` etiqueta · `**x**` destaque · `- ` lista
-- Se não usares `#` em lado nenhum, a primeira linha de cada slide é o título
-- O texto encolhe automaticamente para caber no slide
+- `---` separa slides
+- `@capa` `@logo` `@lista` `@texto` `@destaque` `@final` escolhe o layout; `@lista azul` / `@lista dourado` força a cor
+- `# ` título (cada linha `#` é uma linha do título); `**x**` no título fica em itálico dourado, no texto fica a negrito
+- `## A | B` etiquetas (a última fica preenchida); no `@final` é o texto espaçado por cima da pergunta
+- `- ` pontos de lista · `> Negrito | normal` botão · `Fonte: ...` nota de fonte
+
+### Alternância de cores
+
+Os slides alternam azul/dourado no padrão A D D A A D. Cada carrossel novo inverte as cores do anterior: o botão **Novo carrossel** faz isso automaticamente (ou usa “Inverter cores” no separador Design).
 
 ## Templates
 
-**Radar Diplomático** (identidade da marca, com logótipo embutido) · Minimal · Bloco · Post de texto · Gradiente · Editorial · Dividido — todos editáveis em cores e tipografia.
+**Radar Diplomático** (template oficial da marca, 6 layouts, logótipo embutido) · Minimal · Bloco · Post de texto · Gradiente · Editorial · Dividido — todos editáveis em cores e tipografia.
 
 Formatos: 4:5 (1080×1350, recomendado para o feed), 1:1 (1080×1080) e 9:16 (Stories).
 

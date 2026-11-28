@@ -6,14 +6,16 @@
   <title>Carrossel Studio — posts para Instagram</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;700&family=Montserrat:wght@400;500;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Serif+Display:ital@0;1&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Bebas+Neue&family=Cinzel:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;700&family=Montserrat:wght@400;500;700;800;900&family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=DM+Serif+Display:ital@0;1&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,500;1,600;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,700&family=Bebas+Neue&family=Cinzel:wght@400;600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="logo">◧</span> Carrossel Studio</div>
     <div class="top-actions">
+      <span id="scheme" class="count"></span>
       <span id="count" class="count"></span>
+      <button id="btn-new" class="btn">Novo carrossel</button>
       <button id="btn-zip" class="btn primary">Descarregar tudo (.zip)</button>
     </div>
   </header>
@@ -33,11 +35,13 @@
           <summary>Como escrever</summary>
           <ul>
             <li><code>---</code> numa linha sozinha separa os slides</li>
-            <li><code># Título</code> define o título do slide</li>
-            <li><code>## Etiqueta</code> texto pequeno por cima do título</li>
-            <li><code>**palavra**</code> destaca com a cor de destaque</li>
-            <li><code>- item</code> cria uma lista com marcadores</li>
-            <li>Sem <code>#</code> em lado nenhum? A 1.ª linha de cada slide vira título.</li>
+            <li><code>@capa</code> <code>@logo</code> <code>@lista</code> <code>@texto</code> <code>@destaque</code> <code>@final</code> escolhe o layout (opcional: <code>@lista azul</code> / <code>@lista dourado</code>)</li>
+            <li><code># Título</code> — várias linhas <code>#</code> = quebras de linha</li>
+            <li><code>**texto**</code> no título fica em <i>itálico</i> dourado; no texto fica a negrito</li>
+            <li><code>## Tema | Explicado</code> etiquetas (a última fica preenchida)</li>
+            <li><code>- item</code> pontos da lista</li>
+            <li><code>&gt; Deslize | e perceba como funciona</code> botão (negrito | normal)</li>
+            <li><code>Fonte: ...</code> nota de fonte no fundo</li>
           </ul>
         </details>
         <div class="row">
@@ -74,6 +78,7 @@
 
         <h3>Opções</h3>
         <div class="checks">
+          <label><input type="checkbox" id="o-invert" /> Inverter cores (azul ↔ dourado)</label>
           <label><input type="checkbox" id="o-cover" /> 1.º slide é capa</label>
           <label><input type="checkbox" id="o-cta" /> Último slide é chamada à ação</label>
           <label><input type="checkbox" id="o-numbers" /> Numeração dos slides</label>
@@ -116,6 +121,7 @@
   <script src="js/zip.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/templates.js"></script>
+  <script src="js/radar.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
