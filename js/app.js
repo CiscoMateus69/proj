@@ -353,7 +353,29 @@ Fonte: autor, obra (ano)`;
   }
 
   /* ---------- Exportação ---------- */
-  function download(blob, name) {
+  // Dentro do Claude a página não pode descarregar diretamente: usa a capacidade "downloads".
+  let downloadsCap = null;
+  try {
+    if (window.claude && typeof window.claude.use === 'function') {
+      window.claude.use('downloads').then((d) => { downloadsCap = d; }).catch(() => {});
+    }
+  } catch (e) {}
+
+  async function download(blob, name) {
+    if (downloadsCap) {
+      try {
+        await downloadsCap.save({ filename: name, data: blob });
+        toast(`“${name}” guardado.`);
+      } catch (e) {
+        const code = e && e.code;
+        if (code === 'declined') return;
+        if (code === 'rate_limited') toast('Já há um pedido de descarga aberto. Tenta de novo daqui a pouco.');
+        else if (code === 'host_unavailable') toast('Esta app não consegue guardar ficheiros. Abre a plataforma no navegador ou no computador.');
+        else if (code === 'extension_not_enabled') toast('Este formato não está disponível aqui. Descarrega os slides um a um em PNG.');
+        else toast('Não foi possível guardar o ficheiro.');
+      }
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
@@ -361,6 +383,26 @@ Fonte: autor, obra (ano)`;
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  /* ---------- Avisos ---------- */
+  let toastTimer = null;
+  function toast(msg, action) {
+    const el = $('#toast');
+    el.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    el.appendChild(span);
+    if (action) {
+      const b = document.createElement('button');
+      b.className = 'btn small';
+      b.textContent = action.label;
+      b.addEventListener('click', () => { action.run(); el.hidden = true; });
+      el.appendChild(b);
+    }
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, action ? 9000 : 4000);
   }
 
   async function downloadZip() {
@@ -523,7 +565,7 @@ Fonte: autor, obra (ano)`;
     $('#btn-vary2').addEventListener('click', () => { state.varySeed = newSeed(); syncControls(); scheduleRender(0); });
     $('#btn-original').addEventListener('click', () => { state.varySeed = 0; syncControls(); scheduleRender(0); });
     $('#btn-new').addEventListener('click', () => {
-      if (state.text.trim() && !confirm('Começar um carrossel novo? O texto atual será substituído e as cores invertidas em relação ao anterior.')) return;
+      const before = JSON.stringify({ text: state.text, invert: state.invert, varySeed: state.varySeed });
       state.invert = !state.invert;
       state.varySeed = newSeed(); // cada carrossel novo traz uma organização diferente
       state.text = SKELETON;
@@ -531,6 +573,10 @@ Fonte: autor, obra (ano)`;
       scheduleRender(0);
       document.querySelector('.tabs button[data-tab="texto"]').click();
       $('#text').focus();
+      toast('Carrossel novo: cores invertidas e nova organização.', {
+        label: 'Desfazer',
+        run: () => { Object.assign(state, JSON.parse(before)); syncControls(); scheduleRender(0); },
+      });
     });
 
     syncControls();
