@@ -479,6 +479,15 @@ Fonte: autor, obra (ano)`;
 
   /** Organiza o texto colado em slides (no navegador, sem IA e sem custos). */
   function criar() {
+    try {
+      criarInner();
+    } catch (e) {
+      console.error(e);
+      setStatus('Algo correu mal ao organizar este texto. Recarregue a página e tente de novo; se continuar, experimente dividir o texto em parágrafos.', 'erro');
+    }
+  }
+
+  function criarInner() {
     const texto = $('#prompt').value.trim();
     const tipo = $('#g-tipo').value;
     const slides = parseInt($('#g-slides').value, 10) || null;

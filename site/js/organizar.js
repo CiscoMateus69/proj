@@ -67,6 +67,8 @@
       if (!rest.length) continue;
       let heading = '';
       if (rest.length === 1 && isHeading(rest[0]) && !/[?]$/.test(rest[0])) {
+        // dois títulos seguidos: o primeiro fica como slide próprio (ex.: título principal na capa)
+        if (pendingHeading) blocks.push({ heading: pendingHeading, sentences: [], items: [] });
         pendingHeading = stripMd(rest[0]);
         continue;
       }
