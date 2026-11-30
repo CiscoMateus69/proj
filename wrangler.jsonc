@@ -3,6 +3,10 @@
 {
   "name": "radardiplomatico",
   "compatibility_date": "2025-09-01",
+  // o site público está no Cloudflare Pages (radardiplomatico.pages.dev);
+  // o endereço workers.dev antigo fica desligado porque mostrava o nome da conta
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./site"
   }

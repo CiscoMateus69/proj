@@ -6,16 +6,14 @@ Plataforma web para transformar texto em **carrosséis para o Instagram**. Colas
 
 Abre o `site/index.html` no navegador (não precisa de instalar nada).
 
-### Publicar no Cloudflare (Workers)
+### Publicar no Cloudflare Pages
 
-O site é estático e é publicado como Cloudflare Worker só com ficheiros (`wrangler.jsonc`): o que é público está em `site/`. O resto do repositório (documentação, logótipos originais) não fica público.
+Endereço público: **https://radardiplomatico.pages.dev**
 
-- Ligado ao Git, cada push para o branch de produção publica uma nova versão (comando de deploy: `npx wrangler deploy`).
-
-1. **Texto**: cola o conteúdo do carrossel.
-2. **Design**: escolhe o template, o formato, as cores e as fontes.
-3. **Perfil**: nome, @ e foto/logótipo.
-4. Clica em **PNG** em cada slide, ou em **Descarregar tudo (.zip)**.
+O projeto Pages `radardiplomatico` está ligado a este repositório: cada push para o branch de produção publica uma nova versão.
+- Build command: *(vazio)* · Build output directory: `site`
+- Só a pasta `site/` é publicada; o resto do repositório (documentação, logótipos originais) não fica público.
+- O endereço workers.dev antigo está desligado (`wrangler.jsonc` → `"workers_dev": false`).
 
 ### Como escrever o texto (template Radar Diplomático)
 
